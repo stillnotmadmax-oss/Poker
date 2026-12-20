@@ -1,0 +1,541 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ЕБУЧИЙ ПОКЕР</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#111;color:#eee;font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif}
+  #menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,#2a1a1a,#0a0a0a 70%);z-index:20;cursor:pointer}
+  #menu h1{font-size:48px;margin:0 0 6px;letter-spacing:2px;color:#ffcf5a;text-shadow:0 0 18px #ff7a00;text-align:center}
+  #menu p.sub{margin:0 0 24px;color:#bbb;text-align:center}
+  .chars{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;max-width:900px}
+  .char{width:190px;padding:14px;border:2px solid #444;border-radius:12px;background:#1a1a1a;cursor:pointer;transition:.15s;text-align:center}
+  .char:hover{border-color:#ffcf5a;transform:translateY(-3px);background:#222}
+  .char h3{margin:6px 0;color:#ffcf5a}
+  .char small{color:#aaa;display:block;line-height:1.35}
+  #hud{position:fixed;left:12px;top:12px;z-index:10;font-size:14px;line-height:1.5;background:rgba(0,0,0,.45);padding:10px 14px;border-radius:10px;pointer-events:none;white-space:pre}
+  #log{position:fixed;right:12px;top:12px;width:320px;max-height:40vh;overflow:hidden;z-index:10;font-size:13px;background:rgba(0,0,0,.45);padding:10px;border-radius:10px;pointer-events:none}
+  #log div{margin:2px 0;opacity:.9}
+  #cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff;opacity:.5;z-index:10;pointer-events:none}
+  #prompt{position:fixed;left:50%;bottom:16%;transform:translateX(-50%);z-index:10;background:rgba(0,0,0,.6);padding:8px 16px;border-radius:8px;font-size:16px;display:none;pointer-events:none}
+  #cookBtn{position:fixed;left:50%;bottom:8%;transform:translateX(-50%);z-index:11;display:none;background:#c0392b;color:#fff;border:none;border-radius:10px;padding:14px 28px;font-size:18px;font-weight:bold;cursor:pointer;box-shadow:0 0 20px #c0392b}
+  #cookBtn:active{transform:translateX(-50%) scale(.97)}
+  #modeBtn{position:fixed;right:12px;bottom:12px;z-index:11;background:#333;color:#ffcf5a;border:1px solid #ffcf5a;border-radius:8px;padding:8px 14px;cursor:pointer;font-size:14px}
+  #hint{position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:10;font-size:12px;color:#888;pointer-events:none}
+  #chefPanel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:12;display:none;background:rgba(20,20,24,.95);border:1px solid #ffcf5a;border-radius:12px;padding:20px 26px;text-align:center;font-size:16px;line-height:1.6}
+  #chefPanel button{margin-top:12px;background:#ffcf5a;border:none;border-radius:8px;padding:8px 18px;font-weight:bold;cursor:pointer}
+</style>
+</head>
+<body>
+<audio id="menuMusic" src="ЕБУЧИЙ ПОКЕР НАЧАЛСЯ.mp3" loop preload="auto"></audio>
+
+<div id="menu">
+  <h1>ЕБУЧИЙ ПОКЕР</h1>
+  <p class="sub">Выбери, за кого будешь страдать</p>
+  <div class="chars">
+    <div class="char" data-char="hot"><h3>Горячник</h3><small>Горячий цех. Борщи. Плита и кастрюли.<br>2 борща — спокоен.<br>10 — обсыкается.<br>20 — обсирается.</small></div>
+    <div class="char" data-char="cold"><h3>Холодница</h3><small>Холодный цех. Балтийский завтрак.<br>Яичница, бекон, салат.<br>Кричит на горячника.</small></div>
+    <div class="char" data-char="sous"><h3>Су-шеф</h3><small>Раздача. Принимает блюда.<br>Выдаёт официантам.<br>«Я УЖЕ ЧАС НЕ КОНТРОЛИРУЮ СИТУАЦИЮ».</small></div>
+    <div class="char" data-char="chef"><h3>Шеф</h3><small>Кабинет. Чай, кофе, пиво, машинки.<br>Составляет график.<br>Никто его не торопит.</small></div>
+  </div>
+  <p class="sub" style="margin-top:24px;font-size:12px;color:#666">WASD — движение · мышь — камера · E — взаимодействие · пробел/клик — нажатия при готовке</p>
+</div>
+
+<div id="hud"></div>
+<div id="log"></div>
+<div id="cross"></div>
+<div id="prompt"></div>
+<button id="cookBtn">ГОТОВИТЬ (0/10)</button>
+<button id="modeBtn">Режим: Обычная работа</button>
+<div id="hint">Клик по экрану — захват мыши. Esc — отпустить.</div>
+<div id="chefPanel">
+  <div id="chefText"></div>
+  <button id="chefClose">Закрыть</button>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+/* ============ МУЗЫКА МЕНЮ ============ */
+const menuMusic = document.getElementById('menuMusic');
+let musicStarted = false;
+function startMenuMusic(){
+  if (musicStarted) return;
+  musicStarted = true;
+  menuMusic.volume = 0.5;
+  menuMusic.play().catch(err => console.warn('Не удалось запустить музыку:', err));
+}
+function stopMenuMusic(){
+  menuMusic.pause();
+  menuMusic.currentTime = 0;
+}
+const menuEl = document.getElementById('menu');
+menuEl.addEventListener('pointerdown', startMenuMusic);
+
+/* ============ ЗВУК (WebAudio, синтез) ============ */
+let actx=null;
+function initAudio(){ if(!actx){ try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(actx&&actx.state==='suspended') actx.resume(); }
+function noiseBurst(dur=0.25, freq=800, gain=0.25){
+  if(!actx) return;
+  const n=Math.floor(actx.sampleRate*dur);
+  const buf=actx.createBuffer(1,n,actx.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let i=0;i<n;i++) d[i]=(Math.random()*2-1);
+  const src=actx.createBufferSource(); src.buffer=buf;
+  const f=actx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=freq; f.Q.value=1.2;
+  const g=actx.createGain(); g.gain.value=gain;
+  src.connect(f); f.connect(g); g.connect(actx.destination);
+  src.start();
+}
+function soundPiss(){
+  if(!actx) return;
+  const t=actx.currentTime;
+  const n=Math.floor(actx.sampleRate*0.6);
+  const buf=actx.createBuffer(1,n,actx.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let i=0;i<n;i++) d[i]=(Math.random()*2-1);
+  const src=actx.createBufferSource(); src.buffer=buf;
+  const f=actx.createBiquadFilter(); f.type='bandpass'; f.frequency.setValueAtTime(2200,t); f.frequency.exponentialRampToValueAtTime(700,t+0.6); f.Q.value=0.8;
+  const g=actx.createGain(); g.gain.setValueAtTime(0.0,t); g.gain.linearRampToValueAtTime(0.22,t+0.05); g.gain.exponentialRampToValueAtTime(0.001,t+0.6);
+  src.connect(f); f.connect(g); g.connect(actx.destination); src.start(t);
+}
+function soundShit(){
+  if(!actx) return;
+  const t=actx.currentTime;
+  const n=Math.floor(actx.sampleRate*0.7);
+  const buf=actx.createBuffer(1,n,actx.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let i=0;i<n;i++) d[i]=(Math.random()*2-1);
+  const src=actx.createBufferSource(); src.buffer=buf;
+  const f=actx.createBiquadFilter(); f.type='lowpass'; f.frequency.setValueAtTime(400,t); f.frequency.exponentialRampToValueAtTime(120,t+0.7); f.Q.value=3;
+  const g=actx.createGain(); g.gain.setValueAtTime(0.0,t); g.gain.linearRampToValueAtTime(0.35,t+0.06); g.gain.exponentialRampToValueAtTime(0.001,t+0.7);
+  src.connect(f); f.connect(g); g.connect(actx.destination); src.start(t);
+}
+function soundClick(){ noiseBurst(0.05, 1400, 0.08); }
+function soundYell(){ noiseBurst(0.4, 500, 0.12); }
+
+/* ============ СЦЕНА ============ */
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x0e0e12);
+scene.fog=new THREE.Fog(0x0e0e12, 22, 45);
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+document.body.appendChild(renderer.domElement);
+
+const camera=new THREE.PerspectiveCamera(70, innerWidth/innerHeight, 0.1, 200);
+
+scene.add(new THREE.AmbientLight(0xffffff,0.55));
+const key=new THREE.DirectionalLight(0xfff2d0, 1.1); key.position.set(8,14,6); key.castShadow=true;
+key.shadow.mapSize.set(1024,1024); key.shadow.camera.left=-15; key.shadow.camera.right=15; key.shadow.camera.top=15; key.shadow.camera.bottom=-15;
+scene.add(key);
+const fill=new THREE.PointLight(0xffb070, 0.6, 30); fill.position.set(-6,4,-6); scene.add(fill);
+
+/* ============ КУХНЯ ============ */
+const ROOM_W=24, ROOM_D=16;
+const floorMat=new THREE.MeshStandardMaterial({color:0x2b2b30, roughness:0.85});
+const wallMat=new THREE.MeshStandardMaterial({color:0x3a3a42, roughness:0.9});
+const metalMat=new THREE.MeshStandardMaterial({color:0x9aa0a6, metalness:0.8, roughness:0.35});
+
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W,ROOM_D), floorMat);
+floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; scene.add(floor);
+
+function wall(w,h,x,z,ry){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,0.3), wallMat);
+  m.position.set(x,h/2,z); m.rotation.y=ry||0; m.receiveShadow=true; m.castShadow=true; scene.add(m); return m;
+}
+wall(ROOM_W,4,0,-ROOM_D/2,0);
+wall(ROOM_W,4,0, ROOM_D/2,0);
+wall(ROOM_D,4,-ROOM_W/2,0,Math.PI/2);
+wall(ROOM_D,4, ROOM_W/2,0,Math.PI/2);
+
+const passPos=new THREE.Vector3(0,0,ROOM_D/2-1.2);
+const passTable=new THREE.Mesh(new THREE.BoxGeometry(7,0.15,1.2), metalMat);
+passTable.position.set(passPos.x,1.05,passPos.z); passTable.castShadow=true; passTable.receiveShadow=true; scene.add(passTable);
+const passBase=new THREE.Mesh(new THREE.BoxGeometry(7,1.0,1.1), new THREE.MeshStandardMaterial({color:0x555a60, roughness:0.7}));
+passBase.position.set(passPos.x,0.5,passPos.z); passBase.castShadow=true; scene.add(passBase);
+
+/* Горячий цех */
+const hotX=-ROOM_W/2+1.6;
+const stove=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.9,5), metalMat);
+stove.position.set(hotX,0.45,-2); stove.castShadow=true; stove.receiveShadow=true; scene.add(stove);
+for(let i=0;i<3;i++){
+  const pot=new THREE.Mesh(new THREE.CylinderGeometry(0.38,0.34,0.5,20), new THREE.MeshStandardMaterial({color:0x777c82,metalness:0.7,roughness:0.4}));
+  pot.position.set(hotX,1.15,-3.6+i*1.6); pot.castShadow=true; scene.add(pot);
+}
+const hotCounter=new THREE.Mesh(new THREE.BoxGeometry(1.4,0.9,4), new THREE.MeshStandardMaterial({color:0x6b7076,metalness:0.6,roughness:0.5}));
+hotCounter.position.set(hotX,0.45,2.5); hotCounter.castShadow=true; scene.add(hotCounter);
+
+/* Холодный цех */
+const coldX=ROOM_W/2-1.6;
+const coldTable=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.9,6), new THREE.MeshStandardMaterial({color:0x70757b,metalness:0.5,roughness:0.5}));
+coldTable.position.set(coldX,0.45,-1); coldTable.castShadow=true; coldTable.receiveShadow=true; scene.add(coldTable);
+const fridge=new THREE.Mesh(new THREE.BoxGeometry(1.2,2.2,1.2), new THREE.MeshStandardMaterial({color:0xbfc4c9,metalness:0.6,roughness:0.3}));
+fridge.position.set(coldX,1.1,-5); fridge.castShadow=true; scene.add(fridge);
+
+/* Принтер */
+const printer=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.5,0.6), new THREE.MeshStandardMaterial({color:0x222222,roughness:0.6}));
+printer.position.set(-ROOM_W/2+2.2,1.0,-ROOM_D/2+1.2); printer.castShadow=true; scene.add(printer);
+const printerStand=new THREE.Mesh(new THREE.BoxGeometry(0.8,0.8,0.7), new THREE.MeshStandardMaterial({color:0x444}));
+printerStand.position.set(printer.position.x,0.4,printer.position.z); scene.add(printerStand);
+/* бумажная лента */
+const paper=new THREE.Mesh(new THREE.PlaneGeometry(0.25, 0.8), new THREE.MeshBasicMaterial({color:0xf5f0e0}));
+paper.position.set(printer.position.x, printer.position.y-0.55, printer.position.z+0.31); scene.add(paper);
+
+/* Дверь шефа */
+const chefDoor=new THREE.Mesh(new THREE.BoxGeometry(1.2,2.2,0.15), new THREE.MeshStandardMaterial({color:0x5a3d2b}));
+chefDoor.position.set(ROOM_W/2-0.2,1.1,-ROOM_D/2+1.5); chefDoor.rotation.y=Math.PI/2; scene.add(chefDoor);
+
+/* Официанты */
+const waiterGroup=new THREE.Group(); scene.add(waiterGroup);
+const waiterMat=new THREE.MeshStandardMaterial({color:0x2c3e50});
+const waiters=[];
+for(let i=0;i<5;i++){
+  const w=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.CapsuleGeometry(0.28,0.9,4,8), waiterMat); body.position.y=0.95; body.castShadow=true;
+  const head=new THREE.Mesh(new THREE.SphereGeometry(0.2,12,12), new THREE.MeshStandardMaterial({color:0xe0b090})); head.position.y=1.65;
+  w.add(body,head);
+  w.position.set(-3+i*1.5, 0, ROOM_D/2+0.4);
+  waiterGroup.add(w); waiters.push(w);
+}
+
+/* ============ ПЕРСОНАЖ ============ */
+const player=new THREE.Group(); scene.add(player);
+const playerBody=new THREE.Mesh(new THREE.CapsuleGeometry(0.32,1.0,6,12), new THREE.MeshStandardMaterial({color:0xdddddd}));
+playerBody.position.y=0.95; playerBody.castShadow=true; player.add(playerBody);
+const playerHead=new THREE.Mesh(new THREE.SphereGeometry(0.24,16,16), new THREE.MeshStandardMaterial({color:0xe8c0a0}));
+playerHead.position.y=1.75; playerHead.castShadow=true; player.add(playerHead);
+
+/* Лужи */
+function makePuddleTexture(color){
+  const c=document.createElement('canvas'); c.width=c.height=256;
+  const g=c.getContext('2d');
+  const grd=g.createRadialGradient(128,128,10,128,128,128);
+  grd.addColorStop(0,color+'cc'); grd.addColorStop(0.55,color+'88'); grd.addColorStop(1,color+'00');
+  g.fillStyle=grd; g.beginPath(); g.arc(128,128,128,0,Math.PI*2); g.fill();
+  const t=new THREE.CanvasTexture(c); t.needsUpdate=true; return t;
+}
+const pissTex=makePuddleTexture('#ffd23a');
+const shitTex=makePuddleTexture('#5a3a1a');
+const puddleMatPiss=new THREE.MeshBasicMaterial({map:pissTex, transparent:true, depthWrite:false, opacity:0.0});
+const puddleMatShit=new THREE.MeshBasicMaterial({map:shitTex, transparent:true, depthWrite:false, opacity:0.0});
+const puddlePiss=new THREE.Mesh(new THREE.PlaneGeometry(2.2,2.2), puddleMatPiss);
+puddlePiss.rotation.x=-Math.PI/2; puddlePiss.position.y=0.02; player.add(puddlePiss);
+const puddleShit=new THREE.Mesh(new THREE.PlaneGeometry(2.6,2.6), puddleMatShit);
+puddleShit.rotation.x=-Math.PI/2; puddleShit.position.y=0.025; player.add(puddleShit);
+
+/* ============ СОСТОЯНИЕ ============ */
+const state={
+  char:null,
+  mode:'normal',
+  orders:{borsh:0, breakfast:0},
+  made:{borsh:0, breakfast:0},
+  delivered:{borsh:0, breakfast:0},
+  batch:null,
+  carrying:null,
+  stats:{pissed:false, shat:false},
+  printerTimer:0,
+  waiterTimer:0,
+};
+
+const STATION={
+  hot:new THREE.Vector3(hotX,0,2.5),
+  cold:new THREE.Vector3(coldX,0,-1),
+  pass:new THREE.Vector3(passPos.x,0,passPos.z-0.6),
+  printer:new THREE.Vector3(printer.position.x,0,printer.position.z+0.8),
+  chefDoor:new THREE.Vector3(chefDoor.position.x-1.2,0,chefDoor.position.z),
+};
+
+/* ============ УПРАВЛЕНИЕ ============ */
+const keys={};
+addEventListener('keydown',e=>{
+  keys[e.code]=true;
+  if(e.code==='KeyE') tryInteract();
+  if(e.code==='Space'&&state.batch) { e.preventDefault(); pressCook(); }
+});
+addEventListener('keyup',e=>{ keys[e.code]=false; });
+
+let yaw=0, pitch=0, locked=false;
+renderer.domElement.addEventListener('click',()=>{ if(!state.char) return; initAudio(); if(!locked) renderer.domElement.requestPointerLock(); });
+document.addEventListener('pointerlockchange',()=>{ locked=document.pointerLockElement===renderer.domElement; });
+addEventListener('mousemove',e=>{ if(!locked) return; yaw-=e.movementX*0.0025; pitch-=e.movementY*0.0025; pitch=Math.max(-1.1,Math.min(0.6,pitch)); });
+
+/* ============ МЕНЮ ============ */
+document.querySelectorAll('.char').forEach(el=>{
+  el.addEventListener('click',()=>{
+    initAudio();
+    state.char=el.dataset.char;
+    menuEl.style.display='none';
+    stopMenuMusic();
+    startGame();
+  });
+});
+
+function startGame(){
+  const starts={
+    hot:new THREE.Vector3(hotX+2,0,2.5),
+    cold:new THREE.Vector3(coldX-2,0,-1),
+    sous:new THREE.Vector3(0,0,passPos.z-2.5),
+    chef:new THREE.Vector3(ROOM_W/2-3,0,-ROOM_D/2+3)
+  };
+  player.position.copy(starts[state.char]||new THREE.Vector3(0,0,0));
+  yaw = state.char==='hot'? -Math.PI/2 : state.char==='cold'? Math.PI/2 : Math.PI;
+  log('Ты — '+({hot:'Горячник',cold:'Холодница',sous:'Су-шеф',chef:'Шеф'}[state.char])+'.');
+  log('Режим: Обычная работа. Нажми кнопку справа внизу, чтобы включить покерный турнир.');
+  spawnOrders(3,1);
+}
+
+/* ============ ЛОГ ============ */
+const logEl=document.getElementById('log');
+function log(msg){
+  const d=document.createElement('div'); d.textContent=msg; logEl.prepend(d);
+  while(logEl.children.length>8) logEl.removeChild(logEl.lastChild);
+}
+
+/* ============ ЗАКАЗЫ ============ */
+function spawnOrders(borsh, breakfast){
+  state.orders.borsh+=borsh; state.orders.breakfast+=breakfast;
+  log(`Принтер: +${borsh} борщ(ей), +${breakfast} завтрак(ов). Всего: ${state.orders.borsh} / ${state.orders.breakfast}`);
+}
+function printerTick(dt){
+  state.printerTimer-=dt;
+  if(state.printerTimer>0) return;
+  if(state.mode==='normal'){
+    state.printerTimer=6+Math.random()*4;
+    if(state.orders.borsh+state.orders.breakfast<8) spawnOrders(Math.random()<0.5?1:0, Math.random()<0.5?1:0);
+  } else {
+    state.printerTimer=1.2+Math.random()*1.2;
+    const b=Math.floor(5+Math.random()*25);
+    const br=Math.floor(3+Math.random()*15);
+    spawnOrders(b,br);
+  }
+}
+
+/* ============ ВЗАИМОДЕЙСТВИЕ ============ */
+const promptEl=document.getElementById('prompt');
+const cookBtn=document.getElementById('cookBtn');
+const chefPanel=document.getElementById('chefPanel');
+const chefText=document.getElementById('chefText');
+document.getElementById('chefClose').addEventListener('click',()=>{ chefPanel.style.display='none'; });
+
+let nearStation=null;
+function updateNear(){
+  const p=player.position;
+  let best=null, bestD=2.2;
+  for(const [name,pos] of Object.entries(STATION)){
+    const d=p.distanceTo(pos);
+    if(d<bestD){ bestD=d; best=name; }
+  }
+  nearStation=best;
+  if(best && !state.batch){
+    const labels={hot:'Плита (борщ)', cold:'Стол (балтийский завтрак)', pass:'Раздача', printer:'Принтер чеков', chefDoor:'Дверь шефа'};
+    promptEl.textContent='E — '+labels[best];
+    promptEl.style.display='block';
+  } else if(!state.batch){
+    promptEl.style.display='none';
+  }
+}
+
+function tryInteract(){
+  if(!state.char) return;
+  initAudio();
+  const s=nearStation;
+  if(!s) return;
+
+  if(s==='hot' || s==='cold'){
+    if(state.batch) return;
+    const type = s==='hot'?'borsh':'breakfast';
+    state.batch={type, presses:0, ready:false};
+    cookBtn.style.display='block';
+    cookBtn.textContent=`ГОТОВИТЬ (0/10) — ${type==='borsh'?'БОРЩ':'ЗАВТРАК'}`;
+    log(type==='borsh'?'Начал партию борща.':'Начал партию балтийских завтраков.');
+  } else if(s==='pass'){
+    if(state.batch && state.batch.ready){
+      state.carrying={type:state.batch.type, count:10};
+      log('Забрал партию из 10 порций. Неси на раздачу.');
+      state.batch=null;
+      cookBtn.style.display='none';
+    } else if(state.carrying){
+      const c=state.carrying;
+      const need = c.type==='borsh'?state.orders.borsh:state.orders.breakfast;
+      const give=Math.min(c.count, need);
+      if(c.type==='borsh'){ state.orders.borsh-=give; state.delivered.borsh+=give; }
+      else { state.orders.breakfast-=give; state.delivered.breakfast+=give; }
+      state.carrying=null;
+      log(`Сдал на раздачу: ${give} ${c.type==='borsh'?'борщей':'завтраков'}.`);
+      soundClick();
+    } else {
+      log('На раздаче пока нечего сдавать. Сначала приготовь партию.');
+    }
+  } else if(s==='printer'){
+    log(`Чек: борщи ${state.orders.borsh}, завтраки ${state.orders.breakfast}. Сдано: ${state.delivered.borsh}/${state.delivered.breakfast}.`);
+  } else if(s==='chefDoor'){
+    chefText.textContent='Шеф: «Ты молодец. Ты всё делаешь правильно.»';
+    chefPanel.style.display='block';
+    log('Шеф: «Ты молодец. Ты всё делаешь правильно.»');
+  }
+}
+
+function pressCook(){
+  if(!state.batch || state.batch.ready) return;
+  state.batch.presses++;
+  soundClick();
+  cookBtn.textContent=`ГОТОВИТЬ (${state.batch.presses}/10) — ${state.batch.type==='borsh'?'БОРЩ':'ЗАВТРАК'}`;
+  if(state.batch.presses>=10){
+    state.batch.ready=true;
+    state.made[state.batch.type]+=10;
+    cookBtn.textContent='ГОТОВО! Забери (E у плиты/стола)';
+    log('Партия готова: 10 порций. Нажми E у станции, чтобы забрать.');
+  }
+}
+cookBtn.addEventListener('click',pressCook);
+
+/* ============ РЕЖИМ ============ */
+const modeBtn=document.getElementById('modeBtn');
+modeBtn.addEventListener('click',()=>{
+  initAudio();
+  if(state.mode==='normal'){
+    state.mode='tournament';
+    modeBtn.textContent='Режим: ПОКЕРНЫЙ ТУРНИР';
+    modeBtn.style.background='#7a1f1f';
+    log('=== ПОКЕРНЫЙ ТУРНИР НАЧАЛСЯ ===');
+    log('Принтер сходит с ума. Официанты орут.');
+    spawnOrders(100,50);
+    soundYell();
+  } else {
+    state.mode='normal';
+    modeBtn.textContent='Режим: Обычная работа';
+    modeBtn.style.background='#333';
+    log('Турнир закончился. Кухня выдыхает.');
+  }
+});
+
+/* ============ СТАТЫ / РЕАКЦИИ ============ */
+function updateStats(dt){
+  const totalOrders=state.orders.borsh+state.orders.breakfast;
+  let pressure=0;
+  if(state.mode==='tournament') pressure=Math.min(1, totalOrders/400);
+  else pressure=Math.min(1, totalOrders/30);
+
+  const char=state.char;
+  let thresholdPiss=0.35, thresholdShit=0.7;
+  if(char==='hot'){ thresholdPiss=0.15; thresholdShit=0.35; }
+  if(char==='cold'){ thresholdPiss=0.25; thresholdShit=0.5; }
+  if(char==='sous'){ thresholdPiss=0.4; thresholdShit=0.65; }
+  if(char==='chef'){ thresholdPiss=0.95; thresholdShit=1.2; }
+
+  if(!state.stats.pissed && pressure>=thresholdPiss){
+    state.stats.pissed=true;
+    soundPiss();
+    log(char==='hot'?'Горячник обсыкается.':'Персонаж обсыкается.');
+    puddleMatPiss.opacity=0.85;
+  }
+  if(!state.stats.shat && pressure>=thresholdShit){
+    state.stats.shat=true;
+    soundShit();
+    log(char==='hot'?'Горячник обсирается. Говно льётся, запах.':'Персонаж обсирается.');
+    puddleMatShit.opacity=0.9;
+  }
+  if(puddleMatPiss.opacity>0.01) puddleMatPiss.opacity=Math.max(0.6,puddleMatPiss.opacity-0.02*dt);
+  if(puddleMatShit.opacity>0.01) puddleMatShit.opacity=Math.max(0.7,puddleMatShit.opacity-0.02*dt);
+
+  state.waiterTimer-=dt;
+  if(state.waiterTimer<=0){
+    state.waiterTimer= state.mode==='tournament'? 2.5 : 8;
+    if(state.mode==='tournament'){
+      const lines=['ГДЕ МОЙ БОРЩ?!','ГДЕ МОЙ БАЛТИЙСКИЙ ЗАВТРАК?!','ВЫ ЧЁ ОХУЕЛИ ТАМ?!','МЕНЯ ТАМ СКОРО ВЫЕБУТ!'];
+      log(lines[Math.floor(Math.random()*lines.length)]);
+      soundYell();
+      if(char==='cold' && pressure>thresholdShit){
+        log('ХОЛОДНИЦА: ТЫ ЧЁ ОХУЕЛ ТАМ, ГОРЯЧНИК, БЛЯДЬ?!');
+      }
+      if(char==='sous' && pressure>thresholdPiss){
+        log('СУ-ШЕФ: Я УЖЕ ЧАС НЕ КОНТРОЛИРУЮ СИТУАЦИЮ');
+      }
+    } else {
+      if(Math.random()<0.4) log('Официант: «Спасибо, шеф».');
+    }
+  }
+}
+
+/* ============ HUD ============ */
+const hud=document.getElementById('hud');
+function updateHUD(){
+  const c=state.char?({hot:'Горячник',cold:'Холодница',sous:'Су-шеф',chef:'Шеф'}[state.char]):'—';
+  hud.textContent =
+`Персонаж: ${c}
+Режим: ${state.mode==='normal'?'Обычная работа':'ПОКЕРНЫЙ ТУРНИР'}
+Заказы: борщи ${state.orders.borsh} · завтраки ${state.orders.breakfast}
+Сдано: борщи ${state.delivered.borsh} · завтраки ${state.delivered.breakfast}
+Партия: ${state.batch? `${state.batch.type==='borsh'?'борщ':'завтрак'} ${state.batch.presses}/10${state.batch.ready?' ГОТОВО':''}`:'—'}
+В руках: ${state.carrying? `${state.carrying.count} ${state.carrying.type==='borsh'?'борщей':'завтраков'}`:'—'}
+Состояние: ${state.stats.shat?'ОБОСРАЛСЯ':state.stats.pissed?'обоссался':'спокоен'}`;
+}
+
+/* ============ ДВИЖЕНИЕ ============ */
+const speed=5.2;
+function updatePlayer(dt){
+  if(!state.char || !locked) return;
+  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+  const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+  const move=new THREE.Vector3();
+  if(keys['KeyW']) move.add(forward);
+  if(keys['KeyS']) move.sub(forward);
+  if(keys['KeyD']) move.add(right);
+  if(keys['KeyA']) move.sub(right);
+  if(move.lengthSq()>0){
+    move.normalize().multiplyScalar(speed*dt);
+    player.position.add(move);
+  }
+  // границы кухни
+  player.position.x=Math.max(-ROOM_W/2+0.6, Math.min(ROOM_W/2-0.6, player.position.x));
+  player.position.z=Math.max(-ROOM_D/2+0.6, Math.min(ROOM_D/2-0.9, player.position.z));
+  player.rotation.y=yaw;
+}
+
+/* ============ КАМЕРА ============ */
+function updateCamera(){
+  if(!state.char) return;
+  const dist=5.5, height=2.6;
+  const offset=new THREE.Vector3(
+    Math.sin(yaw)*dist*Math.cos(pitch),
+    height + Math.sin(pitch)*dist,
+    Math.cos(yaw)*dist*Math.cos(pitch)
+  );
+  const target=player.position.clone().add(new THREE.Vector3(0,1.4,0));
+  camera.position.copy(target).add(offset);
+  camera.lookAt(target);
+}
+
+/* ============ ЦИКЛ ============ */
+let last=performance.now();
+function animate(now){
+  requestAnimationFrame(animate);
+  const dt=Math.min(0.05,(now-last)/1000); last=now;
+  if(state.char){
+    updatePlayer(dt);
+    printerTick(dt);
+    updateNear();
+    updateStats(dt);
+    updateHUD();
+  }
+  updateCamera();
+  renderer.render(scene,camera);
+}
+requestAnimationFrame(animate);
+
+addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
