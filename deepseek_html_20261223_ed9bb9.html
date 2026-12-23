@@ -1,0 +1,2543 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>ЕБУЧИЙ ПОКЕР</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#111;color:#eee;font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}
+  #menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,#2a1a1a,#0a0a0a 70%);z-index:30;cursor:pointer;padding:16px;box-sizing:border-box}
+  #menu h1{font-size:clamp(28px,7vw,48px);margin:0 0 6px;letter-spacing:2px;color:#ffcf5a;text-shadow:0 0 18px #ff7a00;text-align:center}
+  #menu p.sub{margin:0 0 24px;color:#bbb;text-align:center;font-size:clamp(12px,3vw,16px)}
+  #playBtn{font-size:clamp(20px,5vw,30px);font-weight:900;letter-spacing:3px;color:#111;background:#ffcf5a;border:none;border-radius:14px;padding:18px 56px;cursor:pointer;box-shadow:0 0 28px #ff7a00;transition:.15s}
+  #playBtn:hover{transform:scale(1.05);background:#ffd97a}
+  #menu p.small{margin-top:24px;font-size:12px;color:#666;text-align:center}
+  #hud{position:fixed;left:12px;top:12px;z-index:10;font-size:clamp(11px,2.6vw,14px);line-height:1.5;background:rgba(0,0,0,.45);padding:10px 14px;border-radius:10px;pointer-events:none;white-space:pre;max-width:60vw}
+  #log{position:fixed;right:12px;top:12px;width:min(320px,42vw);max-height:34vh;overflow:hidden;z-index:10;font-size:clamp(10px,2.4vw,13px);background:rgba(0,0,0,.45);padding:10px;border-radius:10px;pointer-events:none}
+  #log div{margin:2px 0;opacity:.9}
+  #cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff;opacity:.5;z-index:10;pointer-events:none}
+  #prompt{position:fixed;left:50%;bottom:22%;transform:translateX(-50%);z-index:10;background:rgba(0,0,0,.6);padding:8px 16px;border-radius:8px;font-size:clamp(12px,3vw,16px);display:none;pointer-events:none;text-align:center;max-width:80vw}
+  #cookBtn{position:fixed;left:50%;bottom:10%;transform:translateX(-50%);z-index:11;display:none;background:#c0392b;color:#fff;border:none;border-radius:10px;padding:14px 28px;font-size:clamp(14px,3.6vw,18px);font-weight:bold;cursor:pointer;box-shadow:0 0 20px #c0392b;pointer-events:auto}
+  #cookBtn:active{transform:translateX(-50%) scale(.97)}
+  #modeBtn{position:fixed;right:12px;bottom:12px;z-index:11;background:#333;color:#ffcf5a;border:1px solid #ffcf5a;border-radius:8px;padding:8px 14px;cursor:pointer;font-size:clamp(11px,2.6vw,14px);pointer-events:auto}
+  #hint{position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:10;font-size:clamp(10px,2.4vw,12px);color:#888;pointer-events:none;text-align:center;max-width:90vw}
+  #chefPanel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:40;display:none;background:rgba(20,20,24,.95);border:1px solid #ffcf5a;border-radius:12px;padding:20px 26px;text-align:center;font-size:clamp(13px,3vw,16px);line-height:1.6;max-width:86vw;box-sizing:border-box}
+  #chefPanel button{margin-top:12px;background:#ffcf5a;border:none;border-radius:8px;padding:8px 18px;font-weight:bold;cursor:pointer;pointer-events:auto}
+
+  #pokerBanner{position:fixed;inset:0;z-index:35;display:none;align-items:center;justify-content:center;pointer-events:none;background:rgba(0,0,0,.25)}
+  #pokerBanner.on{display:flex;animation:bannerIn .4s ease-out}
+  #pokerBanner .txt{font-size:clamp(26px,7vw,64px);font-weight:900;letter-spacing:3px;color:#ffcf5a;text-shadow:0 0 24px #ff3b00,0 0 8px #ff0000;text-align:center;padding:20px;transform:rotate(-4deg)}
+  @keyframes bannerIn{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
+
+  #pokerersBanner{position:fixed;inset:0;z-index:35;display:none;align-items:center;justify-content:center;pointer-events:none;background:rgba(0,0,0,.35)}
+  #pokerersBanner.on{display:flex;animation:bannerIn .4s ease-out}
+  #pokerersBanner .txt{font-size:clamp(22px,5.5vw,52px);font-weight:900;letter-spacing:2px;color:#ff3b3b;text-shadow:0 0 24px #ff0000,0 0 8px #000;text-align:center;padding:20px;transform:rotate(-2deg)}
+
+  #dialogBox{position:fixed;left:50%;bottom:3%;transform:translateX(-50%);z-index:36;display:none;flex-direction:column;align-items:center;gap:10px;max-width:94vw;width:min(720px,94vw);pointer-events:none}
+  #dialogText{background:rgba(15,15,18,.92);border:2px solid #ffcf5a;border-radius:14px;padding:14px 22px;font-size:clamp(14px,3.4vw,18px);text-align:center;line-height:1.4;color:#fff;pointer-events:auto;width:100%;box-sizing:border-box}
+  #dialogChoices{display:flex;flex-direction:column;gap:8px;width:100%;pointer-events:auto}
+  .dialogChoice{background:#2a2a30;border:2px solid #ffcf5a;color:#ffcf5a;border-radius:10px;padding:12px 18px;font-size:clamp(13px,3.2vw,17px);font-weight:bold;cursor:pointer;text-align:center;transition:.12s;pointer-events:auto}
+  .dialogChoice:hover{background:#3a3a44;transform:scale(1.02)}
+
+  #touchUI{position:fixed;inset:0;z-index:15;pointer-events:none;display:none}
+  #touchUI.on{display:block}
+  #joyBase{position:fixed;left:20px;bottom:24px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);pointer-events:auto;touch-action:none}
+  #joyKnob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.35);border:2px solid rgba(255,255,255,.5);pointer-events:none}
+  #btnJumpT{position:fixed;right:24px;bottom:224px;width:64px;height:64px;border-radius:50%;background:rgba(80,160,255,.28);border:2px solid #6ab0ff;color:#bfe0ff;font-weight:bold;font-size:12px;pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.1}
+  #btnE{position:fixed;right:24px;bottom:150px;width:64px;height:64px;border-radius:50%;background:rgba(255,207,90,.25);border:2px solid #ffcf5a;color:#ffcf5a;font-weight:bold;font-size:20px;pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center}
+  #btnCookT{position:fixed;right:24px;bottom:78px;width:76px;height:76px;border-radius:50%;background:rgba(192,57,43,.35);border:2px solid #c0392b;color:#fff;font-weight:bold;font-size:13px;pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.1}
+  #btnModeT{position:fixed;right:112px;bottom:150px;width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.35);color:#ffcf5a;font-size:11px;pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.1}
+  #btnSuicide{position:fixed;right:112px;bottom:224px;width:64px;height:64px;border-radius:50%;background:rgba(180,0,0,.35);border:2px solid #c0392b;color:#fff;font-weight:bold;font-size:11px;pointer-events:auto;touch-action:none;display:none;align-items:center;justify-content:center;text-align:center;line-height:1.1}
+  #btnAttackT{position:fixed;right:112px;bottom:78px;width:64px;height:64px;border-radius:50%;background:rgba(200,40,40,.35);border:2px solid #c0392b;color:#fff;font-weight:bold;font-size:12px;pointer-events:auto;touch-action:none;display:none;align-items:center;justify-content:center;text-align:center;line-height:1.1}
+  #lookZone{position:fixed;inset:0;z-index:14;pointer-events:none}
+
+  #suicideDesktop{position:fixed;left:12px;bottom:12px;z-index:12;display:none;background:#7a1f1f;color:#fff;border:2px solid #c0392b;border-radius:8px;padding:10px 16px;font-weight:bold;font-size:14px;cursor:pointer;pointer-events:auto}
+  #suicideDesktop:hover{background:#a52a2a}
+
+  #breakFreeBtn{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:38;display:none;background:#c0392b;color:#fff;border:4px solid #fff;border-radius:16px;padding:22px 40px;font-size:clamp(18px,5vw,28px);font-weight:900;cursor:pointer;box-shadow:0 0 40px #ff0000;pointer-events:auto;text-align:center;line-height:1.2}
+  #breakFreeBtn:active{transform:translate(-50%,-50%) scale(.95);background:#e74c3c}
+
+  #endingScreen{position:fixed;inset:0;z-index:45;display:none;flex-direction:column;align-items:center;justify-content:center;background:#000;color:#ffcf5a;text-align:center;padding:20px;box-sizing:border-box}
+  #endingScreen h2{font-size:clamp(26px,7vw,54px);margin:0 0 12px;letter-spacing:3px}
+  #endingScreen p{font-size:clamp(14px,3.4vw,20px);color:#ccc;max-width:700px;line-height:1.5}
+  #endingScreen button{margin-top:24px;background:#ffcf5a;color:#111;border:none;border-radius:12px;padding:14px 40px;font-weight:900;font-size:clamp(16px,4vw,22px);cursor:pointer}
+
+  @media (max-width: 720px){
+    #hud{left:8px;top:8px;padding:6px 8px;max-width:52vw}
+    #log{right:8px;top:8px;width:40vw;max-height:26vh;padding:6px;font-size:10px}
+    #modeBtn{display:none}
+    #hint{display:none}
+    #cookBtn{bottom:16%}
+    #suicideDesktop{display:none !important}
+  }
+</style>
+</head>
+<body>
+<audio id="menuMusic" src="ЕБУЧИЙ ПОКЕР НАЧАЛСЯ.mp3" loop preload="auto"></audio>
+
+<div id="menu">
+  <h1>ЕБУЧИЙ ПОКЕР</h1>
+  <p class="sub">Комедийный симулятор кухни при казино</p>
+  <button id="playBtn">ИГРАТЬ</button>
+  <p class="small">WASD — движение · мышь — камера · E — взаимодействие · F/Enter — готовить · Space — прыжок · Q — атака</p>
+</div>
+
+<div id="hud"></div>
+<div id="log"></div>
+<div id="cross"></div>
+<div id="prompt"></div>
+<button id="cookBtn">ГОТОВИТЬ (0/10)</button>
+<button id="modeBtn">Режим: Обычная работа</button>
+<button id="suicideDesktop">ЗАСТРЕЛИТЬСЯ</button>
+<button id="breakFreeBtn">ВЫРВАТЬСЯ (0/30)</button>
+<div id="hint">Клик по экрану — захват мыши. Esc — отпустить. F — готовить, Space — прыжок, Q — атака.</div>
+<div id="chefPanel"><div id="chefText"></div><button id="chefClose">Закрыть</button></div>
+<div id="pokerBanner"><div class="txt">ЕБУЧИЙ ПОКЕР НАЧАЛСЯ</div></div>
+<div id="pokerersBanner"><div class="txt">ПОКЕРИСТЫ ИДУТ ЕБАТЬ ТЕБЯ</div></div>
+
+<div id="dialogBox">
+  <div id="dialogText"></div>
+  <div id="dialogChoices"></div>
+</div>
+
+<div id="endingScreen">
+  <h2>СМЕНА ОКОНЧЕНА</h2>
+  <p id="endingText"></p>
+  <button id="endingRestart">В МЕНЮ</button>
+</div>
+
+<div id="touchUI">
+  <div id="joyBase"><div id="joyKnob"></div></div>
+  <div id="btnSuicide">ЗАСТРЕЛИТЬСЯ</div>
+  <div id="btnAttackT">АТАКА</div>
+  <div id="btnJumpT">ПРЫЖОК</div>
+  <div id="btnE">E</div>
+  <div id="btnCookT">ГОТОВИТЬ</div>
+  <div id="btnModeT">РЕЖИМ</div>
+  <div id="lookZone"></div>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+/* ====== КОНСТАНТЫ ====== */
+const ROOM_W=12, ROOM_D=8, WALL_H=4;
+const OPEN_W=4;
+const hotX=-ROOM_W/2+1.0;
+const coldX=ROOM_W/2-1.0;
+const passPos=new THREE.Vector3(0,0,ROOM_D/2-0.8);
+
+const DOOR_X = 2.6;
+const DOOR_W = 1.4;
+const DOOR_H = 2.2;
+const CHEF_W=8, CHEF_D=6.8;
+const CHEF_X = DOOR_X;
+const CHEF_Z = -ROOM_D/2 - CHEF_D/2;
+const doorGap = DOOR_W;
+
+/* ====== МУЗЫКА ====== */
+const menuMusic=document.getElementById('menuMusic');
+let musicStarted=false;
+function startMenuMusic(){ if(musicStarted)return; musicStarted=true; menuMusic.volume=0.5; menuMusic.play().catch(e=>console.warn('music',e)); }
+function stopMenuMusic(){ try{menuMusic.pause(); menuMusic.currentTime=0;}catch(e){} }
+function restartMenuMusic(){ try{menuMusic.pause(); menuMusic.currentTime=0; menuMusic.volume=0.5; menuMusic.play().catch(()=>{});}catch(e){} }
+const menuEl=document.getElementById('menu');
+menuEl.addEventListener('pointerdown', startMenuMusic);
+
+/* ====== ЗВУК ====== */
+let actx=null;
+function initAudio(){ if(!actx){ try{actx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){} } if(actx&&actx.state==='suspended') actx.resume(); }
+function noiseBurst(dur=0.25,freq=800,gain=0.25){
+  if(!actx)return;
+  const n=Math.floor(actx.sampleRate*dur), buf=actx.createBuffer(1,n,actx.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+  const src=actx.createBufferSource(); src.buffer=buf;
+  const f=actx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=freq; f.Q.value=1.2;
+  const g=actx.createGain(); g.gain.value=gain;
+  src.connect(f); f.connect(g); g.connect(actx.destination); src.start();
+}
+function soundPiss(){
+  if(!actx)return; const t=actx.currentTime, n=Math.floor(actx.sampleRate*0.6), buf=actx.createBuffer(1,n,actx.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+  const src=actx.createBufferSource(); src.buffer=buf;
+  const f=actx.createBiquadFilter(); f.type='bandpass'; f.frequency.setValueAtTime(2200,t); f.frequency.exponentialRampToValueAtTime(700,t+0.6); f.Q.value=0.8;
+  const g=actx.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.22,t+0.05); g.gain.exponentialRampToValueAtTime(0.001,t+0.6);
+  src.connect(f); f.connect(g); g.connect(actx.destination); src.start(t);
+}
+function soundShit(){
+  if(!actx)return; const t=actx.currentTime, n=Math.floor(actx.sampleRate*0.7), buf=actx.createBuffer(1,n,actx.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+  const src=actx.createBufferSource(); src.buffer=buf;
+  const f=actx.createBiquadFilter(); f.type='lowpass'; f.frequency.setValueAtTime(400,t); f.frequency.exponentialRampToValueAtTime(120,t+0.7); f.Q.value=3;
+  const g=actx.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.35,t+0.06); g.gain.exponentialRampToValueAtTime(0.001,t+0.7);
+  src.connect(f); f.connect(g); g.connect(actx.destination); src.start(t);
+}
+function soundClick(){ noiseBurst(0.05,1400,0.08); }
+function soundYell(){ noiseBurst(0.4,500,0.12); }
+function soundJump(){ noiseBurst(0.08, 900, 0.07); }
+function soundBanner(){ noiseBurst(0.5, 300, 0.2); }
+function soundStep(){
+  if(!actx)return; const t=actx.currentTime;
+  const n=Math.floor(actx.sampleRate*0.05), buf=actx.createBuffer(1,n,actx.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/n*8);
+  const src=actx.createBufferSource(); src.buffer=buf;
+  const f=actx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=700; f.Q.value=0.7;
+  const g=actx.createGain(); g.gain.value=0.05;
+  src.connect(f); f.connect(g); g.connect(actx.destination); src.start(t);
+}
+function soundShot(){
+  if(!actx)return; const t=actx.currentTime;
+  const n=Math.floor(actx.sampleRate*0.25), buf=actx.createBuffer(1,n,actx.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/n*7);
+  const src=actx.createBufferSource(); src.buffer=buf;
+  const f=actx.createBiquadFilter(); f.type='lowpass'; f.frequency.setValueAtTime(2500,t); f.frequency.exponentialRampToValueAtTime(300,t+0.25); f.Q.value=0.8;
+  const g=actx.createGain(); g.gain.setValueAtTime(0.5,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.25);
+  src.connect(f); f.connect(g); g.connect(actx.destination); src.start(t);
+  const o=actx.createOscillator(); const og=actx.createGain();
+  o.type='sine'; o.frequency.setValueAtTime(80,t); o.frequency.exponentialRampToValueAtTime(40,t+0.15);
+  og.gain.setValueAtTime(0.4,t); og.gain.exponentialRampToValueAtTime(0.001,t+0.2);
+  o.connect(og); og.connect(actx.destination); o.start(t); o.stop(t+0.25);
+}
+function soundStab(){
+  if(!actx)return; const t=actx.currentTime;
+  const n=Math.floor(actx.sampleRate*0.12), buf=actx.createBuffer(1,n,actx.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/n*10);
+  const src=actx.createBufferSource(); src.buffer=buf;
+  const f=actx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=1200; f.Q.value=2;
+  const g=actx.createGain(); g.gain.value=0.35;
+  src.connect(f); f.connect(g); g.connect(actx.destination); src.start(t);
+}
+function soundWaiterScream(pitch=1){
+  if(!actx)return; const t=actx.currentTime;
+  const o=actx.createOscillator(); const g=actx.createGain();
+  o.type='sawtooth'; o.frequency.setValueAtTime(400*pitch,t); o.frequency.linearRampToValueAtTime(700*pitch,t+0.1); o.frequency.linearRampToValueAtTime(300*pitch,t+0.3);
+  g.gain.setValueAtTime(0.0,t); g.gain.linearRampToValueAtTime(0.25,t+0.03); g.gain.exponentialRampToValueAtTime(0.001,t+0.35);
+  const f=actx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=900; f.Q.value=1.5;
+  o.connect(f); f.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+0.4);
+}
+function soundDeathScream(){
+  if(!actx)return; const t=actx.currentTime;
+  const o=actx.createOscillator(); const g=actx.createGain();
+  o.type='sawtooth'; o.frequency.setValueAtTime(600,t); o.frequency.exponentialRampToValueAtTime(120,t+0.5);
+  g.gain.setValueAtTime(0.0,t); g.gain.linearRampToValueAtTime(0.3,t+0.04); g.gain.exponentialRampToValueAtTime(0.001,t+0.6);
+  const f=actx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=700; f.Q.value=1.2;
+  o.connect(f); f.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+0.65);
+}
+function soundReceipt(){
+  if(!actx)return; const t=actx.currentTime;
+  const o=actx.createOscillator(); const og=actx.createGain();
+  o.type='square'; o.frequency.setValueAtTime(1800,t); o.frequency.exponentialRampToValueAtTime(600,t+0.05);
+  og.gain.setValueAtTime(0.12,t); og.gain.exponentialRampToValueAtTime(0.001,t+0.06);
+  o.connect(og); og.connect(actx.destination); o.start(t); o.stop(t+0.07);
+  const n=Math.floor(actx.sampleRate*0.18), buf=actx.createBuffer(1,n,actx.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/n*3);
+  const src=actx.createBufferSource(); src.buffer=buf;
+  const f=actx.createBiquadFilter(); f.type='highpass'; f.frequency.value=2500; f.Q.value=0.8;
+  const g=actx.createGain(); g.gain.value=0.07;
+  src.connect(f); f.connect(g); g.connect(actx.destination); src.start(t);
+}
+function soundExplosion(){
+  if(!actx)return; const t=actx.currentTime;
+  const n=Math.floor(actx.sampleRate*1.1), buf=actx.createBuffer(1,n,actx.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/n*2.2);
+  const src=actx.createBufferSource(); src.buffer=buf;
+  const f=actx.createBiquadFilter(); f.type='lowpass'; f.frequency.setValueAtTime(1800,t); f.frequency.exponentialRampToValueAtTime(120,t+1.1); f.Q.value=0.7;
+  const g=actx.createGain(); g.gain.setValueAtTime(0.6,t); g.gain.exponentialRampToValueAtTime(0.001,t+1.1);
+  src.connect(f); f.connect(g); g.connect(actx.destination); src.start(t);
+  const o=actx.createOscillator(); const og=actx.createGain();
+  o.type='sine'; o.frequency.setValueAtTime(70,t); o.frequency.exponentialRampToValueAtTime(25,t+0.8);
+  og.gain.setValueAtTime(0.7,t); og.gain.exponentialRampToValueAtTime(0.001,t+0.9);
+  o.connect(og); og.connect(actx.destination); o.start(t); o.stop(t+0.95);
+}
+function soundBlip(){
+  if(!actx)return; const t=actx.currentTime;
+  const o=actx.createOscillator(); const g=actx.createGain();
+  o.type='square'; o.frequency.setValueAtTime(700,t); o.frequency.exponentialRampToValueAtTime(1100,t+0.05);
+  g.gain.setValueAtTime(0.08,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.08);
+  o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+0.09);
+}
+
+/* ====== ОЗВУЧКА (многоголосие, без cancel) ====== */
+let ttsEnabled = ('speechSynthesis' in window);
+let ttsVoices = [];
+function initTTS(){
+  if(!ttsEnabled) return;
+  const load = ()=>{ try{ ttsVoices = window.speechSynthesis.getVoices()||[]; }catch(e){} };
+  load();
+  if(window.speechSynthesis.onvoiceschanged !== undefined){
+    window.speechSynthesis.onvoiceschanged = load;
+  }
+}
+initTTS();
+function pickRuVoice(){
+  if(!ttsVoices.length) return null;
+  let v = ttsVoices.find(v=>v.lang && v.lang.toLowerCase().startsWith('ru'));
+  if(!v) v = ttsVoices.find(v=>v.name && /russian|русск/i.test(v.name));
+  return v || null;
+}
+function speak(text, opts){
+  if(!ttsEnabled || !text) return;
+  try{
+    const u=new SpeechSynthesisUtterance(String(text));
+    const o=opts||{};
+    u.lang='ru-RU';
+    u.rate = o.rate!=null? o.rate : 1.0;
+    u.pitch = o.pitch!=null? o.pitch : 1.0;
+    u.volume = o.volume!=null? o.volume : 1.0;
+    const v=pickRuVoice();
+    if(v) u.voice=v;
+    window.speechSynthesis.speak(u); // без cancel — фразы накладываются
+  }catch(e){}
+}
+function wakeTTS(){
+  if(!ttsEnabled) return;
+  try{ const u=new SpeechSynthesisUtterance(' '); u.volume=0; window.speechSynthesis.speak(u); }catch(e){}
+}
+
+/* ====== СЦЕНА ====== */
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0xdfe3e8);
+scene.fog=new THREE.Fog(0xdfe3e8, 26, 55);
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+document.body.appendChild(renderer.domElement);
+
+const camera=new THREE.PerspectiveCamera(70, innerWidth/innerHeight, 0.1, 200);
+scene.add(new THREE.AmbientLight(0xffffff,0.78));
+const key=new THREE.DirectionalLight(0xffffff,0.9); key.position.set(6,12,5); key.castShadow=true;
+key.shadow.mapSize.set(1024,1024); key.shadow.camera.left=-14; key.shadow.camera.right=14; key.shadow.camera.top=14; key.shadow.camera.bottom=-14;
+scene.add(key);
+const fill=new THREE.PointLight(0xfff2e0,0.5,30); fill.position.set(-4,4,-4); scene.add(fill);
+
+/* ====== МАТЕРИАЛЫ ====== */
+const floorMat=new THREE.MeshStandardMaterial({color:0xf2f4f6, roughness:0.7});
+const wallMat=new THREE.MeshStandardMaterial({color:0xffffff, roughness:0.85});
+const metalMat=new THREE.MeshStandardMaterial({color:0xd8dde2, metalness:0.7, roughness:0.35});
+const counterMat=new THREE.MeshStandardMaterial({color:0xe8ecf0, metalness:0.4, roughness:0.5});
+const darkMetal=new THREE.MeshStandardMaterial({color:0x8b9298, metalness:0.8, roughness:0.3});
+const tileMat=new THREE.MeshStandardMaterial({color:0xffffff, roughness:0.4});
+
+/* ====== ПОЛ ====== */
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W,ROOM_D), floorMat);
+floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; scene.add(floor);
+for(let x=-ROOM_W/2; x<=ROOM_W/2; x+=1.5){
+  const line=new THREE.Mesh(new THREE.PlaneGeometry(0.02,ROOM_D), new THREE.MeshBasicMaterial({color:0xd0d4d8}));
+  line.rotation.x=-Math.PI/2; line.position.set(x,0.005,0); scene.add(line);
+}
+for(let z=-ROOM_D/2; z<=ROOM_D/2; z+=1.5){
+  const line=new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W,0.02), new THREE.MeshBasicMaterial({color:0xd0d4d8}));
+  line.rotation.x=-Math.PI/2; line.position.set(0,0.006,z); scene.add(line);
+}
+
+/* ====== СТЕНЫ ====== */
+function wallBox(w,h,d,x,y,z){ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d), wallMat); m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; scene.add(m); return m; }
+const backWallLeft = (DOOR_X - DOOR_W/2) - (-ROOM_W/2);
+wallBox(backWallLeft, WALL_H, 0.3, -ROOM_W/2 + backWallLeft/2, WALL_H/2, -ROOM_D/2);
+const backWallRight = (ROOM_W/2) - (DOOR_X + DOOR_W/2);
+wallBox(backWallRight, WALL_H, 0.3, DOOR_X + DOOR_W/2 + backWallRight/2, WALL_H/2, -ROOM_D/2);
+wallBox(DOOR_W, WALL_H-DOOR_H, 0.3, DOOR_X, DOOR_H + (WALL_H-DOOR_H)/2, -ROOM_D/2);
+wallBox(0.3,WALL_H,ROOM_D, ROOM_W/2,WALL_H/2,0);
+wallBox(0.3,WALL_H,ROOM_D,-ROOM_W/2,WALL_H/2,0);
+const sideW=(ROOM_W-OPEN_W)/2;
+wallBox(sideW,WALL_H,0.3,-ROOM_W/2+sideW/2,WALL_H/2,ROOM_D/2);
+wallBox(sideW,WALL_H,0.3, ROOM_W/2-sideW/2,WALL_H/2,ROOM_D/2);
+wallBox(OPEN_W,1.3,0.3,0,WALL_H-0.65,ROOM_D/2);
+function wallTile(z, y){ const m=new THREE.Mesh(new THREE.BoxGeometry(ROOM_W,0.04,0.02), tileMat); m.position.set(0,y,z); scene.add(m); }
+for(let y=1.2; y<WALL_H; y+=1.0){ wallTile(-ROOM_D/2+0.16, y); }
+
+/* ====== РАЗДАЧА ====== */
+const passTable=new THREE.Mesh(new THREE.BoxGeometry(OPEN_W,0.15,0.9), metalMat);
+passTable.position.set(passPos.x,1.05,passPos.z); passTable.castShadow=true; passTable.receiveShadow=true; scene.add(passTable);
+const passBase=new THREE.Mesh(new THREE.BoxGeometry(OPEN_W,1.0,0.85), counterMat);
+passBase.position.set(passPos.x,0.5,passPos.z); passBase.castShadow=true; scene.add(passBase);
+const tray=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.04,0.5), new THREE.MeshStandardMaterial({color:0xb0b6bc,metalness:0.5,roughness:0.4}));
+tray.position.set(passPos.x-1.2,1.14,passPos.z); scene.add(tray);
+for(let i=0;i<3;i++){
+  const plate=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,0.02,16), new THREE.MeshStandardMaterial({color:0xffffff}));
+  plate.position.set(passPos.x-1.5+i*0.25,1.17,passPos.z); scene.add(plate);
+}
+
+/* ====== ГОРЯЧИЙ ЦЕХ ====== */
+const stove=new THREE.Mesh(new THREE.BoxGeometry(1.0,0.9,3.2), metalMat);
+stove.position.set(hotX,0.45,-1.2); stove.castShadow=true; stove.receiveShadow=true; scene.add(stove);
+for(let i=0;i<3;i++){
+  const pot=new THREE.Mesh(new THREE.CylinderGeometry(0.26,0.24,0.4,20), darkMetal);
+  pot.position.set(hotX,1.12,-2.1+i*0.9); pot.castShadow=true; scene.add(pot);
+}
+const hotCounter=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.9,2.4), counterMat);
+hotCounter.position.set(hotX,0.45,1.6); hotCounter.castShadow=true; scene.add(hotCounter);
+const hood=new THREE.Mesh(new THREE.BoxGeometry(1.1,0.5,3.2), darkMetal);
+hood.position.set(hotX,2.6,-1.2); hood.castShadow=true; scene.add(hood);
+const hoodPipe=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.18,1.2,12), darkMetal);
+hoodPipe.position.set(hotX,3.4,-1.2); scene.add(hoodPipe);
+const shelf=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.05,2.4), counterMat);
+shelf.position.set(hotX,2.0,1.6); scene.add(shelf);
+for(let i=0;i<2;i++){
+  const p=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.14,0.22,16), darkMetal);
+  p.position.set(hotX,2.14,0.9+i*0.7); scene.add(p);
+}
+for(let i=0;i<3;i++){
+  const hook=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.5,8), darkMetal);
+  hook.position.set(hotX-0.35,2.3,1.1+i*0.4); scene.add(hook);
+  const ladle=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.28,8), new THREE.MeshStandardMaterial({color:0x9aa0a6,metalness:0.8,roughness:0.3}));
+  ladle.position.set(hotX-0.35,2.55,1.1+i*0.4); scene.add(ladle);
+}
+
+/* ====== ХОЛОДНЫЙ ЦЕХ ====== */
+const coldTable=new THREE.Mesh(new THREE.BoxGeometry(1.0,0.9,3.6), counterMat);
+coldTable.position.set(coldX,0.45,-0.6); coldTable.castShadow=true; coldTable.receiveShadow=true; scene.add(coldTable);
+const fridge=new THREE.Mesh(new THREE.BoxGeometry(0.9,2.0,0.9), new THREE.MeshStandardMaterial({color:0xf0f2f4,metalness:0.5,roughness:0.3}));
+fridge.position.set(coldX,1.0,-3.2); fridge.castShadow=true; scene.add(fridge);
+const frHandle=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.5,0.05), darkMetal);
+frHandle.position.set(coldX-0.47,1.2,-3.2); scene.add(frHandle);
+const magnet=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.08,0.02), new THREE.MeshStandardMaterial({color:0xff5252}));
+magnet.position.set(coldX-0.46,1.7,-3.0); scene.add(magnet);
+const board=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.04,0.35), new THREE.MeshStandardMaterial({color:0xc8a06a,roughness:0.7}));
+board.position.set(coldX-0.1,0.94,0.4); board.rotation.y=0.2; scene.add(board);
+const salt=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.12,10), new THREE.MeshStandardMaterial({color:0xffffff}));
+salt.position.set(coldX-0.3,1.0,0.9); scene.add(salt);
+const pepper=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.12,10), new THREE.MeshStandardMaterial({color:0x333333}));
+pepper.position.set(coldX-0.3,1.0,1.05); scene.add(pepper);
+const shelfCold=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.05,2.6), counterMat);
+shelfCold.position.set(coldX,2.0,-0.6); scene.add(shelfCold);
+for(let i=0;i<3;i++){
+  const bowl=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.1,0.1,16), new THREE.MeshStandardMaterial({color:0xffffff}));
+  bowl.position.set(coldX,2.08,-1.5+i*0.6); scene.add(bowl);
+}
+
+/* ====== ПРИНТЕР ====== */
+const printer=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.45,0.5), new THREE.MeshStandardMaterial({color:0x333333,roughness:0.6}));
+printer.position.set(-ROOM_W/2+1.4,0.9,-ROOM_D/2+0.8); printer.castShadow=true; scene.add(printer);
+const printerStand=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.7,0.6), counterMat);
+printerStand.position.set(printer.position.x,0.35,printer.position.z); scene.add(printerStand);
+const receiptPaper=new THREE.Mesh(new THREE.PlaneGeometry(0.22, 1.0), new THREE.MeshBasicMaterial({color:0xffffff}));
+receiptPaper.position.set(printer.position.x, printer.position.y-0.75, printer.position.z+0.26); scene.add(receiptPaper);
+let receiptPaperLen=1.0;
+let receiptAnimT=0;
+let receiptAnimOn=false;
+
+const receiptPile=[];
+function spawnReceiptPile(x,z){
+  const mat=new THREE.MeshBasicMaterial({color:0xffffff, side:THREE.DoubleSide});
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(0.24,0.32), mat);
+  m.rotation.x=-Math.PI/2;
+  m.rotation.z=Math.random()*Math.PI;
+  const stack=receiptPile.length;
+  m.position.set(
+    x + (Math.random()*0.6-0.3),
+    0.02 + Math.min(1.2, stack*0.012),
+    z + (Math.random()*0.6-0.3)
+  );
+  scene.add(m);
+  receiptPile.push(m);
+  if(receiptPile.length>180){
+    const old=receiptPile.shift(); scene.remove(old);
+  }
+}
+
+/* ====== ДОП. ДЕТАЛИ ====== */
+const sink=new THREE.Mesh(new THREE.BoxGeometry(0.8,0.2,0.5), metalMat);
+sink.position.set(-ROOM_W/2+0.7,0.9,2.6); scene.add(sink);
+const tap=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.3,8), darkMetal);
+tap.position.set(-ROOM_W/2+0.7,1.15,2.6); scene.add(tap);
+const bin=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.2,0.55,14), new THREE.MeshStandardMaterial({color:0x6a7076,metalness:0.3,roughness:0.6}));
+bin.position.set(ROOM_W/2-0.5,0.28,2.8); scene.add(bin);
+const ext=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,0.45,12), new THREE.MeshStandardMaterial({color:0xd32f2f}));
+ext.position.set(-ROOM_W/2+0.3,0.9,-ROOM_D/2+0.6); scene.add(ext);
+const clock=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,0.04,20), new THREE.MeshStandardMaterial({color:0xffffff}));
+clock.rotation.x=Math.PI/2; clock.position.set(-1.5,2.6,-ROOM_D/2+0.2); scene.add(clock);
+const clockRim=new THREE.Mesh(new THREE.TorusGeometry(0.22,0.02,8,20), darkMetal);
+clockRim.position.set(-1.5,2.6,-ROOM_D/2+0.19); scene.add(clockRim);
+const vent=new THREE.Mesh(new THREE.BoxGeometry(0.8,0.4,0.05), darkMetal);
+vent.position.set(-3.5,3.0,-ROOM_D/2+0.2); scene.add(vent);
+const lamps=[];
+for(let i=0;i<3;i++){
+  const lamp=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.06,0.3), new THREE.MeshBasicMaterial({color:0xffffff}));
+  lamp.position.set(-3+i*3,3.7,0); scene.add(lamp); lamps.push(lamp);
+}
+const mat=new THREE.Mesh(new THREE.PlaneGeometry(2.4,0.7), new THREE.MeshStandardMaterial({color:0x4a4f55,roughness:0.9}));
+mat.rotation.x=-Math.PI/2; mat.position.set(0,0.01,passPos.z-0.9); scene.add(mat);
+const basket=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.26,0.3,14), new THREE.MeshStandardMaterial({color:0xb98a4a,roughness:0.8}));
+basket.position.set(coldX-0.6,0.15,-2.4); scene.add(basket);
+for(let i=0;i<4;i++){
+  const veg=new THREE.Mesh(new THREE.SphereGeometry(0.1,10,10), new THREE.MeshStandardMaterial({color:[0x4caf50,0xd32f2f,0xff9800,0x8bc34a][i]}));
+  veg.position.set(coldX-0.6+(Math.random()*0.3-0.15),0.33,-2.4+(Math.random()*0.3-0.15)); scene.add(veg);
+}
+const rack=new THREE.Mesh(new THREE.BoxGeometry(1.2,1.6,0.4), counterMat);
+rack.position.set(-3.2,0.8,-ROOM_D/2+0.5); scene.add(rack);
+for(let i=0;i<3;i++){
+  const box=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.3,0.3), new THREE.MeshStandardMaterial({color:0xd8c8a8}));
+  box.position.set(-3.5+i*0.4,0.5+i*0.15,-ROOM_D/2+0.5); scene.add(box);
+}
+
+/* ====== КАБИНЕТ ШЕФА ====== */
+const chefFloor=new THREE.Mesh(new THREE.PlaneGeometry(CHEF_W,CHEF_D), new THREE.MeshStandardMaterial({color:0xfaf6e8,roughness:0.8}));
+chefFloor.rotation.x=-Math.PI/2; chefFloor.position.set(CHEF_X,0.01,CHEF_Z); scene.add(chefFloor);
+function cwall(w,h,d,x,y,z){ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d), new THREE.MeshStandardMaterial({color:0xfff7e0,roughness:0.9})); m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; scene.add(m); }
+cwall(CHEF_W,WALL_H,0.2,CHEF_X,WALL_H/2,CHEF_Z-CHEF_D/2);
+cwall(0.2,WALL_H,CHEF_D,CHEF_X-CHEF_W/2,WALL_H/2,CHEF_Z);
+cwall(0.2,WALL_H,CHEF_D,CHEF_X+CHEF_W/2,WALL_H/2,CHEF_Z);
+const chefFrontZ=CHEF_Z + CHEF_D/2;
+const chefDoorLeft=(DOOR_X-DOOR_W/2)-(CHEF_X-CHEF_W/2);
+const chefDoorRight=(CHEF_X+CHEF_W/2)-(DOOR_X+DOOR_W/2);
+cwall(chefDoorLeft,WALL_H,0.2,CHEF_X-CHEF_W/2+chefDoorLeft/2,WALL_H/2,chefFrontZ);
+cwall(chefDoorRight,WALL_H,0.2,DOOR_X+DOOR_W/2+chefDoorRight/2,WALL_H/2,chefFrontZ);
+cwall(DOOR_W,WALL_H-DOOR_H,0.2,DOOR_X,DOOR_H+(WALL_H-DOOR_H)/2,chefFrontZ);
+const chefDoor=new THREE.Mesh(new THREE.BoxGeometry(0.1,2.0,0.9), new THREE.MeshStandardMaterial({color:0x6b4a2b}));
+chefDoor.position.set(DOOR_X-DOOR_W/2-0.3,1.0,chefFrontZ+0.1); chefDoor.rotation.y=Math.PI/2; scene.add(chefDoor);
+
+const chefTable=new THREE.Mesh(new THREE.BoxGeometry(2.4,0.7,1.1), new THREE.MeshStandardMaterial({color:0x8a6a4a,roughness:0.6}));
+chefTable.position.set(CHEF_X+1.2,0.35,CHEF_Z-0.5); chefTable.castShadow=true; scene.add(chefTable);
+const mug=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.07,0.14,12), new THREE.MeshStandardMaterial({color:0xffffff}));
+mug.position.set(CHEF_X+1.6,0.78,CHEF_Z-0.8); scene.add(mug);
+const bottle=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.08,0.24,12), new THREE.MeshStandardMaterial({color:0x2e7d32,transparent:true,opacity:0.8}));
+bottle.position.set(CHEF_X+1.9,0.84,CHEF_Z-0.4); scene.add(bottle);
+const toyCars=[];
+for(let i=0;i<5;i++){
+  const car=new THREE.Group();
+  const bodyCol=[0xd32f2f,0x1976d2,0xfbc02d,0x8e24aa,0x2e7d32][i];
+  const body=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.08,0.12), new THREE.MeshStandardMaterial({color:bodyCol}));
+  body.position.y=0.05; car.add(body);
+  for(const wx of [-0.06,0.06]){
+    const wheel=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,0.04,10), new THREE.MeshStandardMaterial({color:0x111111}));
+    wheel.rotation.x=Math.PI/2; wheel.position.set(wx,0.02,0.06); car.add(wheel);
+    const wheel2=wheel.clone(); wheel2.position.z=-0.06; car.add(wheel2);
+  }
+  car.position.set(CHEF_X+0.4+i*0.25, 0.72, CHEF_Z-0.2);
+  car.rotation.y=Math.random()*Math.PI*2;
+  scene.add(car);
+  toyCars.push({group:car, baseX:car.position.x, baseZ:car.position.z, phase:Math.random()*10, speed:0.8+Math.random()*0.8});
+}
+const picture=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.6,0.04), new THREE.MeshStandardMaterial({color:0xc9b78a}));
+picture.position.set(CHEF_X+2.0,2.2,CHEF_Z-CHEF_D/2+0.15); scene.add(picture);
+
+const chefDesk=new THREE.Mesh(new THREE.BoxGeometry(1.4,0.05,0.7), new THREE.MeshStandardMaterial({color:0x3a2a1a}));
+chefDesk.position.set(CHEF_X-0.6,0.75,CHEF_Z-1.6); scene.add(chefDesk);
+const monitor=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.45,0.05), new THREE.MeshStandardMaterial({color:0x111111}));
+monitor.position.set(CHEF_X-0.6,1.15,CHEF_Z-1.8); scene.add(monitor);
+const screenMat=new THREE.MeshBasicMaterial({color:0x1a4a7a});
+const screen=new THREE.Mesh(new THREE.PlaneGeometry(0.62,0.38), screenMat);
+screen.position.set(CHEF_X-0.6,1.15,CHEF_Z-1.77); scene.add(screen);
+const keyboard=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.04,0.2), new THREE.MeshStandardMaterial({color:0x222222}));
+keyboard.position.set(CHEF_X-0.6,0.78,CHEF_Z-1.55); scene.add(keyboard);
+const chair=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.1,0.5), new THREE.MeshStandardMaterial({color:0x222222}));
+chair.position.set(CHEF_X-0.6,0.45,CHEF_Z-1.2); scene.add(chair);
+const chairBack=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.6,0.08), new THREE.MeshStandardMaterial({color:0x222222}));
+chairBack.position.set(CHEF_X-0.6,0.8,CHEF_Z-0.95); scene.add(chairBack);
+
+/* ====== ЗАЛ ЗА РАЗДАЧЕЙ ====== */
+const hallFloor=new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W, 6), new THREE.MeshStandardMaterial({color:0xe8dfcf, roughness:0.8}));
+hallFloor.rotation.x=-Math.PI/2; hallFloor.position.set(0,0.005,ROOM_D/2+3); scene.add(hallFloor);
+const hallBack=new THREE.Mesh(new THREE.BoxGeometry(ROOM_W,3,0.2), new THREE.MeshStandardMaterial({color:0x6a4a3a}));
+hallBack.position.set(0,1.5,ROOM_D/2+6); scene.add(hallBack);
+
+/* ====== ПЕРСОНАЖИ ====== */
+function makeCharacter(opts){
+  const {color=0xffffff, hat=null, gender='m'} = opts||{};
+  const g=new THREE.Group();
+  const skin=new THREE.MeshStandardMaterial({color:0xe8c0a0});
+  const cloth=new THREE.MeshStandardMaterial({color});
+  const dark=new THREE.MeshStandardMaterial({color:0x333a44});
+  const torso=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.75,0.32), cloth); torso.position.y=1.05; torso.castShadow=true; g.add(torso);
+  const collar=new THREE.Mesh(new THREE.BoxGeometry(0.42,0.1,0.34), cloth); collar.position.y=1.45; g.add(collar);
+  for(let i=0;i<3;i++){
+    const btn=new THREE.Mesh(new THREE.SphereGeometry(0.025,8,8), new THREE.MeshStandardMaterial({color:0xcccccc,metalness:0.5}));
+    btn.position.set(0.14,1.3-i*0.16,0.17); g.add(btn);
+  }
+  const apron=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.5,0.02), new THREE.MeshStandardMaterial({color:0xf0f0f0,roughness:0.8}));
+  apron.position.set(0,0.85,0.18); g.add(apron);
+  const neck=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,0.1,10), skin); neck.position.y=1.5; g.add(neck);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(0.22,16,16), skin); head.position.y=1.68; head.castShadow=true; g.add(head);
+  const hair=new THREE.Mesh(new THREE.SphereGeometry(0.225,16,16,0,Math.PI*2,0,Math.PI*0.55), new THREE.MeshStandardMaterial({color:gender==='f'?0x6b4a2b:0x2b2b2b}));
+  hair.position.y=1.7; g.add(hair);
+  for(const sx of [-1,1]){
+    const eye=new THREE.Mesh(new THREE.SphereGeometry(0.03,8,8), new THREE.MeshStandardMaterial({color:0x111111}));
+    eye.position.set(sx*0.08,1.72,0.19); g.add(eye);
+    const brow=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.015,0.02), new THREE.MeshStandardMaterial({color:0x222222}));
+    brow.position.set(sx*0.08,1.78,0.2); g.add(brow);
+  }
+  const mouth=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.025,0.02), new THREE.MeshStandardMaterial({color:0x8a3a3a}));
+  mouth.position.set(0,1.6,0.2); g.add(mouth);
+  if(hat==='cap'){
+    const crown=new THREE.Mesh(new THREE.CylinderGeometry(0.23,0.23,0.16,16), new THREE.MeshStandardMaterial({color:0x222222}));
+    crown.position.y=1.9; g.add(crown);
+    const visor=new THREE.Mesh(new THREE.BoxGeometry(0.32,0.03,0.2), new THREE.MeshStandardMaterial({color:0x222222}));
+    visor.position.set(0,1.83,0.22); visor.rotation.x=0.15; g.add(visor);
+  }
+  if(hat==='navy'){
+    const band=new THREE.Mesh(new THREE.CylinderGeometry(0.24,0.24,0.1,20), new THREE.MeshStandardMaterial({color:0x1a1a1a}));
+    band.position.y=1.86; g.add(band);
+    const top=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.24,0.1,20), new THREE.MeshStandardMaterial({color:0xffffff}));
+    top.position.y=1.96; g.add(top);
+    const visor=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.03,0.18), new THREE.MeshStandardMaterial({color:0x111111}));
+    visor.position.set(0,1.82,0.24); visor.rotation.x=0.2; g.add(visor);
+    const badge=new THREE.Mesh(new THREE.SphereGeometry(0.04,10,10), new THREE.MeshStandardMaterial({color:0xffcf5a,metalness:0.8}));
+    badge.position.set(0,1.9,0.26); g.add(badge);
+  }
+  if(hat==='scarf'){
+    const scarf=new THREE.Mesh(new THREE.SphereGeometry(0.24,16,16,0,Math.PI*2,0,Math.PI*0.6), new THREE.MeshStandardMaterial({color:0xb03a3a}));
+    scarf.position.y=1.7; g.add(scarf);
+  }
+  if(hat==='tophat'){
+    const crown=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,0.3,16), new THREE.MeshStandardMaterial({color:0x111111}));
+    crown.position.y=2.0; g.add(crown);
+    const brim=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.32,0.03,16), new THREE.MeshStandardMaterial({color:0x111111}));
+    brim.position.y=1.86; g.add(brim);
+    const ribbon=new THREE.Mesh(new THREE.CylinderGeometry(0.225,0.225,0.06,16), new THREE.MeshStandardMaterial({color:0xffcf5a}));
+    ribbon.position.y=1.88; g.add(ribbon);
+  }
+  const armL=new THREE.Group(); const armR=new THREE.Group();
+  const armGeo=new THREE.BoxGeometry(0.14,0.62,0.14);
+  const armLMesh=new THREE.Mesh(armGeo, cloth); armLMesh.position.y=-0.31; armLMesh.castShadow=true;
+  const armRMesh=new THREE.Mesh(armGeo, cloth); armRMesh.position.y=-0.31; armRMesh.castShadow=true;
+  const handL=new THREE.Mesh(new THREE.SphereGeometry(0.08,10,10), skin); handL.position.y=-0.66;
+  const handR=new THREE.Mesh(new THREE.SphereGeometry(0.08,10,10), skin); handR.position.y=-0.66;
+  armL.add(armLMesh, handL); armR.add(armRMesh, handR);
+  armL.position.set(-0.36,1.4,0); armR.position.set(0.36,1.4,0);
+  g.add(armL,armR);
+  const legL=new THREE.Group(); const legR=new THREE.Group();
+  const legGeo=new THREE.BoxGeometry(0.18,0.7,0.18);
+  const legLMesh=new THREE.Mesh(legGeo, dark); legLMesh.position.y=-0.35; legLMesh.castShadow=true;
+  const legRMesh=new THREE.Mesh(legGeo, dark); legRMesh.position.y=-0.35; legRMesh.castShadow=true;
+  const shoeL=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.1,0.3), new THREE.MeshStandardMaterial({color:0x1a1a1a})); shoeL.position.set(0,-0.72,0.05);
+  const shoeR=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.1,0.3), new THREE.MeshStandardMaterial({color:0x1a1a1a})); shoeR.position.set(0,-0.72,0.05);
+  legL.add(legLMesh, shoeL); legR.add(legRMesh, shoeR);
+  legL.position.set(-0.16,0.7,0); legR.position.set(0.16,0.7,0);
+  g.add(legL,legR);
+  g.userData={armL,armR,legL,legR,phase:0, head, torso};
+  return g;
+}
+
+/* ====== ОБЛАКА С РЕПЛИКАМИ ====== */
+function makeSpeechSprite(text){
+  const c=document.createElement('canvas'); c.width=512; c.height=160;
+  const g=c.getContext('2d');
+  g.fillStyle='rgba(255,255,255,0.92)';
+  g.strokeStyle='#222'; g.lineWidth=6;
+  const x=8,y=8,w=496,h=110,r=24;
+  g.beginPath();
+  g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath();
+  g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(230,118); g.lineTo(256,150); g.lineTo(282,118); g.closePath(); g.fillStyle='rgba(255,255,255,0.92)'; g.fill(); g.stroke();
+  g.fillStyle='#111'; g.font='bold 40px system-ui, Arial'; g.textAlign='center'; g.textBaseline='middle';
+  g.fillText(text, 256, 64, 480);
+  const tex=new THREE.CanvasTexture(c); tex.needsUpdate=true;
+  const mat=new THREE.SpriteMaterial({map:tex, transparent:true, depthTest:false});
+  const sp=new THREE.Sprite(mat); sp.scale.set(2.6,0.8,1); sp.position.y=2.5;
+  return sp;
+}
+const activeBubbles=[];
+function showBubble(parent, text, duration=2.4, voiceOpts=null){
+  const sp=makeSpeechSprite(text);
+  parent.add(sp);
+  activeBubbles.push({sp, t:duration});
+  let opts = voiceOpts;
+  if(!opts){
+    if(parent===npcSous) opts={pitch:0.7, rate:0.9};
+    else if(parent===npcHot) opts={pitch:1.3, rate:1.2};
+    else if(parent===npcChef) opts={pitch:0.6, rate:0.8};
+    else if(waiters.some(w=>w.mesh===parent)) opts={pitch:1.4, rate:1.3};
+    else if(pokers.some(p=>p.mesh===parent)) opts={pitch:0.9, rate:1.1};
+    else if(parent===player) opts={pitch:1.1, rate:1.0};
+    else opts={pitch:1.0, rate:1.0};
+  }
+  speak(text, opts);
+}
+function updateBubbles(dt){
+  for(let i=activeBubbles.length-1;i>=0;i--){
+    const b=activeBubbles[i]; b.t-=dt;
+    if(b.t<=0){ b.sp.parent&&b.sp.parent.remove(b.sp); activeBubbles.splice(i,1); }
+  }
+}
+
+/* ====== ИГРОК ====== */
+let player=makeCharacter({color:0x111111});
+scene.add(player);
+const carryGroup=new THREE.Group(); player.add(carryGroup); carryGroup.visible=false; carryGroup.position.set(0,1.2,0.45);
+const carryPot=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.18,0.24,18), new THREE.MeshStandardMaterial({color:0x9aa0a6,metalness:0.8,roughness:0.35}));
+carryPot.position.y=0.05; carryGroup.add(carryPot);
+const carryTray=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.05,0.3), new THREE.MeshStandardMaterial({color:0xf0e8d0}));
+carryTray.position.y=0.05; carryTray.visible=false; carryGroup.add(carryTray);
+
+/* ====== ОРУЖИЕ ====== */
+const weaponGroup=new THREE.Group(); player.add(weaponGroup); weaponGroup.visible=false;
+weaponGroup.position.set(0.42,1.05,0.35);
+
+const knifeMesh=new THREE.Group();
+const blade=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.5,0.02), new THREE.MeshStandardMaterial({color:0xd8dde2,metalness:0.9,roughness:0.2}));
+blade.position.y=0.25; knifeMesh.add(blade);
+const handle=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.2,0.06), new THREE.MeshStandardMaterial({color:0x2a1a10,roughness:0.7}));
+handle.position.y=-0.05; knifeMesh.add(handle);
+knifeMesh.rotation.x=-0.3;
+weaponGroup.add(knifeMesh);
+
+const gunMesh=new THREE.Group();
+const gunBody=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.14,0.7), new THREE.MeshStandardMaterial({color:0x222222,metalness:0.6,roughness:0.4}));
+gunBody.position.set(0,0,0.25); gunMesh.add(gunBody);
+const gunBarrel=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.5,8), new THREE.MeshStandardMaterial({color:0x111111,metalness:0.8}));
+gunBarrel.rotation.x=Math.PI/2; gunBarrel.position.set(0,0.03,0.62); gunMesh.add(gunBarrel);
+const gunMag=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.26,0.12), new THREE.MeshStandardMaterial({color:0x111111}));
+gunMag.position.set(0,-0.19,0.18); gunMesh.add(gunMag);
+const gunGrip=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.22,0.1), new THREE.MeshStandardMaterial({color:0x1a1a1a}));
+gunGrip.position.set(0,-0.16,-0.02); gunGrip.rotation.x=0.25; gunMesh.add(gunGrip);
+const muzzleFlash=new THREE.Mesh(new THREE.SphereGeometry(0.12,8,8), new THREE.MeshBasicMaterial({color:0xffdd66, transparent:true, opacity:0}));
+muzzleFlash.position.set(0,0.03,0.92); gunMesh.add(muzzleFlash);
+gunMesh.visible=false;
+weaponGroup.add(gunMesh);
+
+const weaponAnim={ swingT:0, swingDur:0.35, shootT:0, shootDur:0.18, flashT:0 };
+
+/* ====== ЛУЖИ ====== */
+function makePuddleTexture(color){
+  const c=document.createElement('canvas'); c.width=c.height=256; const g=c.getContext('2d');
+  const grd=g.createRadialGradient(128,128,10,128,128,128);
+  grd.addColorStop(0,color+'cc'); grd.addColorStop(0.55,color+'88'); grd.addColorStop(1,color+'00');
+  g.fillStyle=grd; g.beginPath(); g.arc(128,128,128,0,Math.PI*2); g.fill();
+  const t=new THREE.CanvasTexture(c); t.needsUpdate=true; return t;
+}
+const pissTex=makePuddleTexture('#ffd23a');
+const shitTex=makePuddleTexture('#5a3a1a');
+const bloodTex=makePuddleTexture('#7a0d0d');
+const bloodPoolMatBase=new THREE.MeshBasicMaterial({map:bloodTex,transparent:true,depthWrite:false,opacity:0.9});
+function spawnFloorPuddle(x,z, tex, size=2.2, opacity=0.85){
+  const mat=new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,opacity});
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(size,size), mat);
+  m.rotation.x=-Math.PI/2; m.position.set(x,0.02,z);
+  scene.add(m);
+  return m;
+}
+function spawnBloodPool(x,z, size=1.6){
+  const mat=new THREE.MeshBasicMaterial({map:bloodTex,transparent:true,depthWrite:false,opacity:0.92});
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(size,size), mat);
+  m.rotation.x=-Math.PI/2; m.position.set(x,0.021,z);
+  scene.add(m);
+  return m;
+}
+function spawnShitPile(x,z, withBlood){
+  const group=new THREE.Group();
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.45,0.25,14), new THREE.MeshStandardMaterial({color: withBlood?0x5a0d0d:0x5a3a1a, roughness:0.9}));
+  base.position.y=0.125; group.add(base);
+  const mid=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.32,0.22,14), new THREE.MeshStandardMaterial({color: withBlood?0x5a0d0d:0x5a3a1a, roughness:0.9}));
+  mid.position.y=0.36; group.add(mid);
+  const top=new THREE.Mesh(new THREE.SphereGeometry(0.16,12,12), new THREE.MeshStandardMaterial({color: withBlood?0x6a1010:0x5a3a1a, roughness:0.9}));
+  top.position.y=0.52; group.add(top);
+  if(withBlood){
+    const bl=new THREE.Mesh(new THREE.PlaneGeometry(1.6,1.6), bloodPoolMatBase.clone());
+    bl.rotation.x=-Math.PI/2; bl.position.y=0.02; group.add(bl);
+  }
+  group.position.set(x,0,z);
+  scene.add(group);
+  return group;
+}
+
+/* ====== NPC ====== */
+const npcs=[];
+function addNPC(role,pos,opts){
+  const g=makeCharacter(opts); g.position.copy(pos); scene.add(g);
+  const npc={role, mesh:g, home:pos.clone(), target:pos.clone(), state:'idle', timer:Math.random()*3, speed:1.4, off:false};
+  npcs.push(npc); return npc;
+}
+const npcHot=addNPC('hot', new THREE.Vector3(hotX+0.9,0,1.6), {color:0x111111});
+const npcCold=addNPC('cold', new THREE.Vector3(coldX-0.9,0,-0.6), {color:0x3a3f45, hat:'navy', gender:'f'});
+const npcSous=addNPC('sous', new THREE.Vector3(0,0,passPos.z-0.9), {color:0x111111, hat:'cap'});
+const npcChef=addNPC('chef', new THREE.Vector3(CHEF_X-0.6,0,CHEF_Z-1.3), {color:0xffffff});
+
+/* ====== ОФИЦИАНТЫ ====== */
+const waiters=[];
+function addWaiter(x,z, isFemale, canClimb=false, isBoss=false){
+  const opts = isBoss ? {color:0x1a1a1a, gender:'m'}
+             : isFemale? {color:0x7a2a3a, hat:'scarf', gender:'f'}
+             : {color:0x2c3e50};
+  const g=makeCharacter(opts);
+  if(isBoss){ g.scale.setScalar(1.45); }
+  g.position.set(x,0,z);
+  g.rotation.y=Math.PI;
+  scene.add(g);
+  const w={
+    mesh:g, homeX:x, homeZ:z, phase:Math.random()*10, speed:1.2, shout:0,
+    targetX:x, targetZ:z,
+    isFemale, isBoss,
+    alive:true, hp: isBoss?5:2,
+    climb:false, climbing:false, climbT:0,
+    insideKitchen:false, chase:false, running:false,
+    state: isBoss?'boss':'queue',
+    order:null,
+    scaredTimer:0,
+    timer:0,
+  };
+  waiters.push(w); return w;
+}
+addWaiter(-0.6, ROOM_D/2+0.9, false);
+addWaiter(0.4, ROOM_D/2+0.9, true);
+addWaiter(0.0, ROOM_D/2+1.3, false);
+
+/* ====== ПОКЕРИСТЫ ====== */
+const pokers=[];
+const POKER_COLORS=[0xd32f2f,0x1976d2,0xfbc02d,0x8e24aa,0x2e7d32,0xff6f00,0x00acc1,0xec407a,0x7cb342,0x5c6bc0];
+function addPoker(x,z){
+  const col=POKER_COLORS[Math.floor(Math.random()*POKER_COLORS.length)];
+  const g=makeCharacter({color:col, hat:'tophat', gender:'m'});
+  g.position.set(x,0,z);
+  scene.add(g);
+  const p={
+    mesh:g, alive:true, hp:2, phase:Math.random()*10,
+    state:'run',
+    timer:0, targetX:x, targetZ:z, isAssaulter:false, assaultT:0,
+  };
+  pokers.push(p); return p;
+}
+
+/* ====== СОСТОЯНИЕ ====== */
+const state={
+  char:null, role:null, mode:'normal',
+  orders:{borsh:0,breakfast:0}, made:{borsh:0,breakfast:0}, delivered:{borsh:0,breakfast:0},
+  batch:null, carrying:null,
+  stats:{pissed:false, shat:false, blood:false},
+  printerTimer:0, waiterTimer:0,
+  autoPokerTimer: 25+Math.random()*20, autoPokerDone:false,
+  hotPuddleSpawned:false, hotShitSpawned:false, hotBloodSpawned:false,
+  knifeAvailable:false, gunAvailable:false,
+  kills:0, dead:false,
+  waiterSpawned50:false, climbersSpawned:false, stepTimer:0,
+  printerExploded:false,
+  started:false, dialogOpen:false,
+  sousWalking:false, sousEndPos:new THREE.Vector3(), sousWalkTimer:0,
+  climbTimer:0,
+  pokerTriggerTimer:0, pokerEventStarted:false, pokerEventPhase:'',
+  assaultIndex:0, assaultTimer:0, breakCount:0, breakActive:false, breakBtnShown:false,
+  showerStarted:false, endingStarted:false,
+  sousDead:false,
+  _pokerRunTimer:0,
+  showerDelayTimer:0, showerDelayActive:false,
+  pokerLineTimer:0,
+};
+const playerPhys={y:0, vy:0, gravity:-14, jumpH:4.6, grounded:true};
+
+const STATION={
+  hot:new THREE.Vector3(hotX,0,1.6),
+  cold:new THREE.Vector3(coldX,0,-0.6),
+  pass:new THREE.Vector3(passPos.x,0,passPos.z-0.4),
+  printer:new THREE.Vector3(printer.position.x,0,printer.position.z+0.6),
+  chefDoor:new THREE.Vector3(DOOR_X,0,-ROOM_D/2),
+};
+
+const colliders=[
+  {x:hotX,z:-1.2,w:1.0,d:3.2},{x:hotX,z:1.6,w:0.9,d:2.4},
+  {x:coldX,z:-0.6,w:1.0,d:3.6},{x:coldX,z:-3.2,w:0.9,d:0.9},
+  {x:passPos.x,z:passPos.z,w:OPEN_W,d:0.9},
+  {x:printer.position.x,z:printer.position.z,w:0.7,d:0.6},
+  {x:chefTable.position.x,z:chefTable.position.z,w:2.4,d:1.1},
+  {x:-ROOM_W/2+0.7,z:2.6,w:0.8,d:0.5},
+  {x:ROOM_W/2-0.5,z:2.8,w:0.5,d:0.5},
+  {x:rack.position.x,z:rack.position.z,w:1.2,d:0.4},
+];
+
+function collide(x,z,r=0.32){
+  if(x<-ROOM_W/2+r||x>ROOM_W/2-r) return true;
+  if(z>ROOM_D/2-r){ if(Math.abs(x)>OPEN_W/2-r) return true; return false; }
+  if(z<-ROOM_D/2+r){
+    const inDoorX = Math.abs(x-DOOR_X) < DOOR_W/2 - r;
+    if(!inDoorX) return true;
+    const inChefX = x>CHEF_X-CHEF_W/2+r && x<CHEF_X+CHEF_W/2-r;
+    const inChefZ = z>CHEF_Z-CHEF_D/2+r && z<CHEF_Z+CHEF_D/2-r;
+    if(z < CHEF_Z+CHEF_D/2 - r && (!inChefX || !inChefZ)) return true;
+    return false;
+  }
+  const inChefX = x>CHEF_X-CHEF_W/2+r && x<CHEF_X+CHEF_W/2-r;
+  const inChefZ = z>CHEF_Z-CHEF_D/2+r && z<CHEF_Z+CHEF_D/2-r;
+  if(z < -ROOM_D/2){
+    if(inChefX && inChefZ) {
+      for(const c of colliders){
+        if(Math.abs(x-c.x)<c.w/2+r && Math.abs(z-c.z)<c.d/2+r) return true;
+      }
+      return false;
+    }
+    return true;
+  }
+  for(const c of colliders){
+    if(Math.abs(x-c.x)<c.w/2+r && Math.abs(z-c.z)<c.d/2+r) return true;
+  }
+  return false;
+}
+
+/* ====== УПРАВЛЕНИЕ ====== */
+const keys={};
+addEventListener('keydown',e=>{
+  keys[e.code]=true;
+  if(e.code==='KeyE') tryInteract();
+  if(e.code==='KeyF' || e.code==='Enter'){ e.preventDefault(); pressCook(); }
+  if(e.code==='Space'){ e.preventDefault(); tryJump(); }
+  if(e.code==='KeyQ'){ e.preventDefault(); attack(); }
+});
+addEventListener('keyup',e=>{ keys[e.code]=false; });
+let yaw=0,pitch=0,locked=false;
+const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints>0;
+renderer.domElement.addEventListener('click',()=>{ if(!state.char)return; initAudio(); if(!locked && !isTouch) renderer.domElement.requestPointerLock(); });
+document.addEventListener('pointerlockchange',()=>{ locked = document.pointerLockElement===renderer.domElement; });
+addEventListener('mousemove',e=>{ if(!locked) return; yaw-=e.movementX*0.0025; pitch-=e.movementY*0.0025; pitch=Math.max(-1.1,Math.min(0.6,pitch)); });
+addEventListener('mousedown',e=>{ if(locked && (state.gunAvailable||state.knifeAvailable)){ attack(); } });
+
+function tryJump(){
+  if(!state.char || !playerPhys.grounded || state.dead || state.dialogOpen || state.pokerEventPhase==='assault') return;
+  playerPhys.vy = playerPhys.jumpH;
+  playerPhys.grounded=false;
+  soundJump();
+}
+
+function attack(){
+  if(state.dead || state.dialogOpen) return;
+  if(state.pokerEventPhase==='assault') return;
+  if(!state.knifeAvailable && !state.gunAvailable) return;
+  if(state.gunAvailable){
+    soundShot();
+    weaponAnim.shootT=weaponAnim.shootDur;
+    weaponAnim.flashT=0.08;
+    spawnShell();
+    const fx=-Math.sin(yaw), fz=-Math.cos(yaw);
+    let best=null, bestD=8, bestType=null;
+    for(const w of waiters){
+      if(!w.alive) continue;
+      const dx=w.mesh.position.x-player.position.x, dz=w.mesh.position.z-player.position.z;
+      const d=Math.hypot(dx,dz);
+      if(d>bestD) continue;
+      const dot=(dx*fx+dz*fz)/(d||1);
+      if(dot>0.2){ bestD=d; best=w; bestType='waiter'; }
+    }
+    for(const p of pokers){
+      if(!p.alive) continue;
+      const dx=p.mesh.position.x-player.position.x, dz=p.mesh.position.z-player.position.z;
+      const d=Math.hypot(dx,dz);
+      if(d>bestD) continue;
+      const dot=(dx*fx+dz*fz)/(d||1);
+      if(dot>0.2){ bestD=d; best=p; bestType='poker'; }
+    }
+    if(best){
+      best.hp-=2;
+      spawnBloodPool(best.mesh.position.x, best.mesh.position.z, 1.4);
+      if(best.hp<=0){
+        if(bestType==='waiter') killWaiter(best);
+        else killPoker(best);
+      }
+    } else log('Промах.');
+  } else if(state.knifeAvailable){
+    soundStab();
+    weaponAnim.swingT=weaponAnim.swingDur;
+    const fx=-Math.sin(yaw), fz=-Math.cos(yaw);
+    let best=null, bestD=2.6;
+    for(const w of waiters){
+      if(!w.alive) continue;
+      const dx=w.mesh.position.x-player.position.x, dz=w.mesh.position.z-player.position.z;
+      const d=Math.hypot(dx,dz);
+      if(d>bestD) continue;
+      const dot=(dx*fx+dz*fz)/(d||1);
+      if(dot>0.1){ bestD=d; best=w; }
+    }
+    if(best){
+      best.hp-=1;
+      spawnBloodPool(best.mesh.position.x, best.mesh.position.z, 1.1);
+      if(best.hp<=0) killWaiter(best);
+    } else log('Мимо. Подойди ближе.');
+  }
+}
+
+function spawnShell(){
+  const shell=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.08,6), new THREE.MeshStandardMaterial({color:0xd4af37,metalness:0.9,roughness:0.3}));
+  const fx=-Math.sin(yaw), fz=-Math.cos(yaw);
+  shell.position.set(player.position.x+fx*0.5+0.2, 1.2, player.position.z+fz*0.5+0.2);
+  scene.add(shell);
+  shellVel.push({mesh:shell, vx:(Math.random()*2-1)*1.5, vy:1.5+Math.random()*1.5, vz:(Math.random()*2-1)*1.5, life:1.2});
+}
+const shellVel=[];
+
+function killWaiter(w){
+  w.alive=false;
+  state.kills++;
+  soundDeathScream();
+  spawnBloodPool(w.mesh.position.x, w.mesh.position.z, 1.8);
+  w.mesh.rotation.x = -Math.PI/2 * 0.9;
+  w.mesh.position.y = 0.2;
+  w.deadAt = performance.now();
+  log(`Официант убит. Всего: ${state.kills}`);
+  for(const o of waiters){
+    if(o.alive && o!==w){
+      const dx=o.mesh.position.x-w.mesh.position.x, dz=o.mesh.position.z-w.mesh.position.z;
+      const d=Math.hypot(dx,dz);
+      if(d<4) o.scaredTimer=2.5+Math.random()*1.5;
+    }
+  }
+  if(state.kills>=20 && !state.gunAvailable){
+    state.gunAvailable=true;
+    knifeMesh.visible=false;
+    gunMesh.visible=true;
+    weaponGroup.visible=true;
+    document.getElementById('btnSuicide').style.display='flex';
+    document.getElementById('btnAttackT').style.display='flex';
+    document.getElementById('suicideDesktop').style.display='block';
+    log('=== ПОЛУЧЕН АВТОМАТ ===');
+    log('Q / клик — стрелять. Появилась кнопка «ЗАСТРЕЛИТЬСЯ».');
+    soundYell();
+  }
+  checkAllWaitersDead();
+}
+
+function killPoker(p){
+  p.alive=false;
+  p.state='dead';
+  soundDeathScream();
+  spawnBloodPool(p.mesh.position.x, p.mesh.position.z, 1.8);
+  p.mesh.rotation.x = -Math.PI/2 * 0.9;
+  p.mesh.position.y = 0.2;
+  log('Покерист убит.');
+  const alivePokers=pokers.filter(x=>x.alive);
+  if(alivePokers.length===0 && state.pokerEventPhase==='fight' && !state.showerDelayActive){
+    state.pokerEventPhase='done';
+    state.showerDelayActive=true;
+    state.showerDelayTimer=5.0;
+    log('...через 5 секунд...');
+  }
+}
+
+/* ====== ТАЧ ====== */
+const touchUI=document.getElementById('touchUI');
+const joyBase=document.getElementById('joyBase'), joyKnob=document.getElementById('joyKnob');
+const lookZone=document.getElementById('lookZone');
+let joyActive=false, joyId=null, joyVec={x:0,y:0};
+let lookId=null, lastLook={x:0,y:0};
+if(isTouch) touchUI.classList.add('on');
+
+function joyStart(e){
+  const t=e.changedTouches[0]; joyActive=true; joyId=t.identifier;
+  const r=joyBase.getBoundingClientRect();
+  joyBase.dataset.cx=r.left+r.width/2; joyBase.dataset.cy=r.top+r.height/2;
+  joyMove(e);
+}
+function joyMove(e){
+  if(!joyActive) return;
+  const t=[...e.changedTouches].find(t=>t.identifier===joyId); if(!t) return;
+  const cx=+joyBase.dataset.cx, cy=+joyBase.dataset.cy;
+  let dx=t.clientX-cx, dy=t.clientY-cy;
+  const max=50; const len=Math.hypot(dx,dy)||1;
+  if(len>max){ dx=dx/len*max; dy=dy/len*max; }
+  joyKnob.style.transform=`translate(${dx}px,${dy}px)`;
+  joyVec.x=dx/max; joyVec.y=dy/max;
+}
+function joyEnd(e){
+  const t=[...e.changedTouches].find(t=>t.identifier===joyId); if(!t) return;
+  joyActive=false; joyId=null; joyVec={x:0,y:0}; joyKnob.style.transform='translate(0,0)';
+}
+joyBase.addEventListener('touchstart',e=>{ e.preventDefault(); joyStart(e); },{passive:false});
+joyBase.addEventListener('touchmove',e=>{ e.preventDefault(); joyMove(e); },{passive:false});
+joyBase.addEventListener('touchend',e=>{ e.preventDefault(); joyEnd(e); },{passive:false});
+joyBase.addEventListener('touchcancel',e=>{ e.preventDefault(); joyEnd(e); },{passive:false});
+
+lookZone.addEventListener('touchstart',e=>{ const t=e.changedTouches[0]; lookId=t.identifier; lastLook={x:t.clientX,y:t.clientY}; },{passive:true});
+lookZone.addEventListener('touchmove',e=>{
+  const t=[...e.changedTouches].find(t=>t.identifier===lookId); if(!t) return;
+  const dx=t.clientX-lastLook.x, dy=t.clientY-lastLook.y;
+  lastLook={x:t.clientX,y:t.clientY};
+  yaw-=dx*0.006; pitch-=dy*0.005; pitch=Math.max(-1.1,Math.min(0.6,pitch));
+},{passive:true});
+lookZone.addEventListener('touchend',e=>{ const t=[...e.changedTouches].find(t=>t.identifier===lookId); if(t) lookId=null; },{passive:true});
+
+const btnE=document.getElementById('btnE');
+const btnCookT=document.getElementById('btnCookT');
+const btnModeT=document.getElementById('btnModeT');
+const btnJumpT=document.getElementById('btnJumpT');
+const btnSuicide=document.getElementById('btnSuicide');
+const btnAttackT=document.getElementById('btnAttackT');
+const suicideDesktop=document.getElementById('suicideDesktop');
+const breakFreeBtn=document.getElementById('breakFreeBtn');
+function bindTap(el,fn){
+  el.addEventListener('touchstart',e=>{ e.preventDefault(); e.stopPropagation(); initAudio(); fn(); },{passive:false});
+  el.addEventListener('click',e=>{ e.stopPropagation(); initAudio(); fn(); });
+}
+bindTap(btnE, ()=>{ tryInteract(); });
+bindTap(btnCookT, ()=>{ pressCook(); });
+bindTap(btnModeT, ()=>{ toggleMode(); });
+bindTap(btnJumpT, ()=>{ tryJump(); });
+bindTap(btnSuicide, ()=>{ suicide(); });
+bindTap(btnAttackT, ()=>{ attack(); });
+suicideDesktop.addEventListener('click',()=>{ initAudio(); suicide(); });
+breakFreeBtn.addEventListener('click',()=>{ pressBreak(); });
+breakFreeBtn.addEventListener('touchstart',e=>{ e.preventDefault(); pressBreak(); },{passive:false});
+
+/* ====== МЕНЮ / СТАРТ ====== */
+document.getElementById('playBtn').addEventListener('click',()=>{
+  try{
+    initAudio();
+    wakeTTS();
+    menuEl.style.display='none';
+    stopMenuMusic();
+    startIntroScene();
+  }catch(err){
+    console.error('START GAME ERROR:', err);
+    alert('Ошибка запуска: '+err.message);
+  }
+});
+
+/* ====== СЦЕНА С СУ-ШЕФОМ ====== */
+const dialogBox=document.getElementById('dialogBox');
+const dialogText=document.getElementById('dialogText');
+const dialogChoices=document.getElementById('dialogChoices');
+
+const CHEF_NAMES=['Зураб','Пельмень','Эдуард Северный','Тузик','Борщ-Мастер','Аристарх','Генадий Мангал','Кефир','Толян Борщ','Дядя Слива','Шеф-Повар Хрен','Люся Гриль','Борис Кастрюлькин','Витя Половник','Семён Селёдка','Костя Котлета','Роза Маринад','Гоша Гарнир','Лёха Лаваш','Марина Морковь'];
+
+function openDialog(text, choices, voiceText){
+  state.dialogOpen=true;
+  dialogBox.style.display='flex';
+  dialogText.textContent=text;
+  if(voiceText) speak(voiceText, {pitch:0.7, rate:0.9});
+  dialogChoices.innerHTML='';
+  if(choices && choices.length){
+    choices.forEach(ch=>{
+      const btn=document.createElement('div');
+      btn.className='dialogChoice';
+      btn.textContent=ch.label;
+      btn.addEventListener('click',()=>{ soundBlip(); dialogChoices.innerHTML=''; ch.onPick(); });
+      dialogChoices.appendChild(btn);
+    });
+  } else {
+    const btn=document.createElement('div');
+    btn.className='dialogChoice';
+    btn.textContent='Далее';
+    btn.addEventListener('click',()=>{ soundBlip(); dialogChoices.innerHTML=''; if(choices && choices.onNext) choices.onNext(); });
+    dialogChoices.appendChild(btn);
+  }
+}
+function closeDialog(){
+  state.dialogOpen=false;
+  dialogBox.style.display='none';
+  dialogChoices.innerHTML='';
+}
+
+function startIntroScene(){
+  state.started=false;
+  state.dead=false; state.kills=0;
+  state.knifeAvailable=false; state.gunAvailable=false;
+  weaponGroup.visible=false; knifeMesh.visible=true; gunMesh.visible=false;
+  btnSuicide.style.display='none';
+  btnAttackT.style.display='none';
+  suicideDesktop.style.display='none';
+  breakFreeBtn.style.display='none';
+  document.getElementById('endingScreen').style.display='none';
+  state.autoPokerDone=false; state.autoPokerTimer=25+Math.random()*20;
+  state.hotPuddleSpawned=false; state.hotShitSpawned=false; state.hotBloodSpawned=false;
+  state.printerExploded=false;
+  state.made={borsh:0,breakfast:0}; state.orders={borsh:0,breakfast:0}; state.delivered={borsh:0,breakfast:0};
+  state.mode='normal'; state.batch=null; state.carrying=null;
+  state.waiterSpawned50=false; state.climbersSpawned=false;
+  state.sousWalking=false; state.sousWalkTimer=0;
+  state.climbTimer=0;
+  state.pokerTriggerTimer=0; state.pokerEventStarted=false; state.pokerEventPhase='';
+  state.assaultIndex=0; state.assaultTimer=0; state.breakCount=0; state.breakActive=false; state.breakBtnShown=false;
+  state.showerStarted=false; state.endingStarted=false;
+  state.sousDead=false;
+  state._pokerRunTimer=0;
+  state.showerDelayTimer=0; state.showerDelayActive=false;
+  state.pokerLineTimer=0;
+  for(const r of receiptPile){ scene.remove(r); }
+  receiptPile.length=0;
+  for(const p of pokers){ if(p.mesh.parent) scene.remove(p.mesh); }
+  pokers.length=0;
+  for(const s of shellVel){ if(s.mesh.parent) scene.remove(s.mesh); }
+  shellVel.length=0;
+  printer.visible=true; receiptPaper.visible=true;
+  for(const w of waiters){ if(w.mesh.parent) scene.remove(w.mesh); }
+  waiters.length=0;
+  addWaiter(-0.6, ROOM_D/2+0.9, false);
+  addWaiter(0.4, ROOM_D/2+0.9, true);
+  addWaiter(0.0, ROOM_D/2+1.3, false);
+
+  rebuildPlayer('universal');
+  state.char = 'universal';
+  state.role = null;
+  player.position.set(0,0,0);
+  player.rotation.y=Math.PI;
+  yaw=Math.PI; pitch=0.15;
+  playerPhys.y=0; playerPhys.vy=0; playerPhys.grounded=true;
+
+  npcSous.mesh.position.set(0,0,passPos.z-0.9);
+  npcSous.home.set(0,0,passPos.z-0.9);
+  npcSous.off=false; npcSous.mesh.visible=true;
+  npcSous.mesh.rotation.x=0;
+  const endPos=new THREE.Vector3(1.2,0,1.2);
+  npcSous.target.copy(endPos);
+  npcSous.speed=2.0;
+  state.sousEndPos.copy(endPos);
+  state.sousWalking=true;
+  state.sousWalkTimer=0;
+  for(const n of npcs){ if(n!==npcSous){ n.off=true; n.mesh.visible=false; } }
+  npcChef.mesh.position.set(CHEF_X-0.6,0,CHEF_Z-1.3);
+  npcChef.home.set(CHEF_X-0.6,0,CHEF_Z-1.3);
+  npcChef.target.set(CHEF_X-0.6,0,CHEF_Z-1.3);
+}
+
+let sousName='';
+function beginDialogWithSous(){
+  sousName=CHEF_NAMES[Math.floor(Math.random()*CHEF_NAMES.length)];
+  npcSous.speed=1.4;
+  const full = `Я — ${sousName}, су-шеф. Где стоял раньше?`;
+  showBubble(npcSous.mesh, full, 3.0);
+  openDialog(`Су-шеф ${sousName}: «${full}»`, [
+    { label:'Горячка', onPick:()=>{ setRole('hot'); afterRolePick(); } },
+    { label:'Холодок', onPick:()=>{ setRole('cold'); afterRolePick(); } },
+    { label:'Раком', onPick:()=>{ setRole('universal'); afterRolePick(); } },
+  ], null);
+}
+
+function setRole(role){
+  state.role=role;
+  state.char = role;
+  const opts = role==='hot'? {color:0x111111}
+            : role==='cold'? {color:0x3a3f45, hat:'navy', gender:'f'}
+            : {color:0xffffff};
+  rebuildPlayerWithOpts(opts);
+}
+
+function afterRolePick(){
+  showBubble(npcSous.mesh, 'Ты подмылся?', 3.0);
+  openDialog('Су-шеф: «Ты подмылся?»', [
+    { label:'Да', onPick:()=>{ playerSays('Да', ()=>sousSays('Молодец, сегодня покер', finishIntro)); } },
+    { label:'Нет', onPick:()=>{ playerSays('Нет', ()=>sousSays('Сегодня покер, всех выебут', finishIntro)); } },
+    { label:'А что?', onPick:()=>{ playerSays('А что?', ()=>sousSays('Сегодня покер, нас будут ебать', finishIntro)); } },
+  ], null);
+}
+
+function playerSays(text, next){
+  showBubble(player, text, 2.2);
+  openDialog('Ты: «'+text+'»', { onNext: next });
+}
+function sousSays(text, next){
+  showBubble(npcSous.mesh, text, 3.0);
+  openDialog('Су-шеф: «'+text+'»', { onNext: next }, null);
+}
+
+function finishIntro(){
+  closeDialog();
+  npcSous.target.set(0,0,passPos.z-0.9);
+  for(const n of npcs){
+    if(n.role===state.role){ n.mesh.visible=false; n.off=true; }
+    else { n.mesh.visible=true; n.off=false; }
+  }
+  state.started=true;
+  log('Ты — '+({hot:'Горячник',cold:'Холодница',universal:'Повар-универсал'}[state.role])+'.');
+  log('F/Enter — готовить, E — взять/сдать, Space — прыжок. Q — атака (когда появится).');
+  log('Кликни по экрану, чтобы захватить мышь и управлять камерой.');
+  spawnOrders(3,1);
+}
+
+/* ====== ПЕРЕСОЗДАНИЕ ИГРОКА ====== */
+function rebuildPlayer(char){
+  const opts = char==='hot'?{color:0x111111}
+            : char==='cold'?{color:0x3a3f45, hat:'navy', gender:'f'}
+            : {color:0xffffff};
+  rebuildPlayerWithOpts(opts);
+}
+function rebuildPlayerWithOpts(opts){
+  const oldPos=player.position.clone();
+  scene.remove(player);
+  player=makeCharacter(opts);
+  player.position.copy(oldPos);
+  scene.add(player);
+  player.add(carryGroup); carryGroup.visible=false;
+  player.add(weaponGroup); weaponGroup.visible=false;
+}
+
+/* ====== САМОУБИЙСТВО ====== */
+function suicide(){
+  if(state.dead) return;
+  state.dead=true;
+  soundShot();
+  log('Игрок застрелился.');
+  player.rotation.x = -Math.PI/2;
+  player.position.y = 0.2;
+  setTimeout(()=>{
+    state.char=null; state.started=false;
+    document.getElementById('menu').style.display='flex';
+    try{ if(ttsEnabled) window.speechSynthesis.cancel(); }catch(e){}
+    restartMenuMusic();
+    logEl.innerHTML='';
+    document.getElementById('hud').textContent='';
+    document.getElementById('suicideDesktop').style.display='none';
+    breakFreeBtn.style.display='none';
+  }, 900);
+}
+
+/* ====== ЛОГ ====== */
+const logEl=document.getElementById('log');
+function log(msg){
+  const d=document.createElement('div'); d.textContent=msg; logEl.prepend(d);
+  while(logEl.children.length>8) logEl.removeChild(logEl.lastChild);
+}
+
+/* ====== ЗАКАЗЫ ====== */
+function spawnOrders(borsh, breakfast){
+  state.orders.borsh+=borsh; state.orders.breakfast+=breakfast;
+  log(`Принтер: +${borsh} борщ(ей), +${breakfast} завтрак(ов). Всего: ${state.orders.borsh} / ${state.orders.breakfast}`);
+  if(borsh>0 || breakfast>0){
+    receiptAnimOn=true; receiptAnimT=0; receiptPaperLen=0.6;
+    soundReceipt();
+    const pieces=Math.min(3, Math.max(1, Math.floor((borsh+breakfast)/20)));
+    for(let i=0;i<pieces;i++) spawnReceiptPile(printer.position.x, printer.position.z+0.8);
+  }
+  if(!state.printerExploded && state.orders.borsh>=1200){
+    explodePrinter();
+  }
+}
+
+/* ====== ВЗРЫВ ПРИНТЕРА ====== */
+const printerParts=[];
+function explodePrinter(){
+  if(state.printerExploded) return;
+  state.printerExploded=true;
+  soundExplosion();
+  log('=== ПРИНТЕР ВЗОРВАЛСЯ ===');
+  const flash=new THREE.Mesh(new THREE.SphereGeometry(0.6,12,12), new THREE.MeshBasicMaterial({color:0xffcc33, transparent:true, opacity:0.9}));
+  flash.position.copy(printer.position); scene.add(flash);
+  setTimeout(()=>{ scene.remove(flash); }, 200);
+  const partCount=10;
+  for(let i=0;i<partCount;i++){
+    const part=new THREE.Mesh(new THREE.BoxGeometry(0.12+Math.random()*0.1,0.1,0.12+Math.random()*0.1), new THREE.MeshStandardMaterial({color:0x333333,metalness:0.5,roughness:0.6}));
+    part.position.copy(printer.position);
+    scene.add(part);
+    const vx=(Math.random()*2-1)*2.5, vy=2+Math.random()*2.5, vz=(Math.random()*2-1)*2.5;
+    printerParts.push({mesh:part, vx, vy, vz, life:2.5});
+  }
+  printer.visible=false;
+  receiptPaper.visible=false;
+}
+function updatePrinterParts(dt){
+  for(let i=printerParts.length-1;i>=0;i--){
+    const p=printerParts[i];
+    p.vy -= 9.8*dt;
+    p.mesh.position.x += p.vx*dt;
+    p.mesh.position.y += p.vy*dt;
+    p.mesh.position.z += p.vz*dt;
+    if(p.mesh.position.y<0.05){ p.mesh.position.y=0.05; p.vy*=-0.3; p.vx*=0.7; p.vz*=0.7; }
+    p.mesh.rotation.x += dt*5; p.mesh.rotation.y += dt*4;
+    p.life -= dt;
+    if(p.life<=0){ scene.remove(p.mesh); printerParts.splice(i,1); }
+  }
+}
+function updateReceipt(dt){
+  if(receiptAnimOn){
+    receiptAnimT += dt;
+    receiptPaperLen = Math.min(2.2, receiptPaperLen + dt*1.6);
+    receiptPaper.scale.y = receiptPaperLen;
+    receiptPaper.position.y = printer.position.y - 0.3 - receiptPaperLen*0.5;
+    if(receiptAnimT>0.6){ receiptAnimOn=false; }
+  } else {
+    if(!state.printerExploded && state.mode==='tournament'){
+      receiptPaperLen = Math.min(3.0, receiptPaperLen + dt*0.4);
+      receiptPaper.scale.y = receiptPaperLen;
+      receiptPaper.position.y = printer.position.y - 0.3 - receiptPaperLen*0.5;
+    }
+  }
+}
+function printerTick(dt){
+  if(state.printerExploded) return;
+  state.printerTimer-=dt;
+  if(state.printerTimer>0) return;
+  if(state.mode==='normal'){
+    state.printerTimer=6+Math.random()*4;
+    if(state.orders.borsh+state.orders.breakfast<8) spawnOrders(Math.random()<0.5?1:0, Math.random()<0.5?1:0);
+  } else {
+    state.printerTimer=1.2+Math.random()*1.2;
+    const b=Math.floor(5+Math.random()*25);
+    const br=Math.floor(3+Math.random()*15);
+    spawnOrders(b,br);
+  }
+}
+
+/* ====== АВТО-ПОКЕР ====== */
+const pokerBanner=document.getElementById('pokerBanner');
+function showPokerBanner(){
+  pokerBanner.classList.add('on');
+  soundBanner();
+  setTimeout(()=>{ pokerBanner.classList.remove('on'); }, 3200);
+}
+const pokerersBanner=document.getElementById('pokerersBanner');
+function showPokerersBanner(){
+  pokerersBanner.classList.add('on');
+  soundBanner();
+  setTimeout(()=>{ pokerersBanner.classList.remove('on'); }, 3200);
+}
+function spawnPokerWaiters(){
+  if(state.waiterSpawned50) return;
+  state.waiterSpawned50=true;
+  let count=0;
+  for(let i=0;i<47;i++){
+    const fem = i%2===0;
+    const row = Math.floor(count/8);
+    const col = count%8;
+    const x = -3.2 + col*0.9 + (Math.random()*0.2-0.1);
+    const z = ROOM_D/2 + 1.0 + row*0.55 + (Math.random()*0.2-0.1);
+    addWaiter(x, z, fem, true);
+    count++;
+  }
+  const boss=addWaiter(0, ROOM_D/2+1.8, false, false, true);
+  boss.state='queue';
+}
+function startAutoPoker(){
+  if(state.autoPokerDone) return;
+  state.autoPokerDone=true;
+  state.mode='tournament';
+  modeBtn.textContent='Режим: ПОКЕРНЫЙ ТУРНИР'; modeBtn.style.background='#7a1f1f';
+  showPokerBanner();
+  log('=== ЕБУЧИЙ ПОКЕР НАЧАЛСЯ ===');
+  log('Принтер сходит с ума. Официанты орут.');
+  spawnOrders(100,50);
+  soundYell();
+  spawnPokerWaiters();
+  for(let i=0;i<5;i++){
+    setTimeout(()=>{ soundWaiterScream(0.8+Math.random()*0.6); }, i*200);
+  }
+}
+
+/* ====== ФИНАЛ: ПОКЕРИСТЫ ====== */
+function checkAllWaitersDead(){
+  if(state.pokerEventStarted) return;
+  const aliveWaiters=waiters.filter(w=>w.alive);
+  if(aliveWaiters.length===0){
+    state.pokerEventStarted=true;
+    state.pokerTriggerTimer=20;
+    log('Все официанты убиты. Через 20 секунд что-то будет...');
+  }
+}
+function startPokerFinale(){
+  state.pokerEventPhase='run';
+  log('=== ПОКЕРИСТЫ БЕГУТ ===');
+  showPokerersBanner();
+  soundYell();
+  for(let i=0;i<50;i++){
+    const x=-3.0+Math.random()*6;
+    const z=ROOM_D/2+1.5+Math.random()*3;
+    const p=addPoker(x,z);
+    p.targetX=player.position.x+(Math.random()*2-1)*1.5;
+    p.targetZ=player.position.z+(Math.random()*2-1)*1.5;
+  }
+}
+function randomPokerLine(){
+  const n=1+Math.floor(Math.random()*5000);
+  const variants=[
+    `Из-за тебя, долбоёб, я проиграл! Я ждал борщ ${n} лет!`,
+    `Я ждал борщ ${n} лет, а ты мне говно вместо борща!`,
+    `Из-за тебя, долбоёб, я проиграл казино, жену, квартиру и почку!`,
+    `Я ждал борщ ${n} лет!`,
+    `Из-за тебя, долбоёб, я проиграл всё: машину, дом, собаку и девственность!`,
+    `Я ждал борщ ${n} лет, а ты мне холодный борщ!`,
+    `Из-за тебя, долбоёб, я проиграл ${n} раз подряд!`,
+    `Я ${n} лет ждал этот борщ, долбоёб!`,
+    `Из-за тебя, долбоёб, я проиграл и теперь буду ждать борщ ещё ${n} лет!`,
+  ];
+  return variants[Math.floor(Math.random()*variants.length)];
+}
+function startAssault(){
+  state.pokerEventPhase='assault';
+  state.assaultIndex=0;
+  state.assaultTimer=0;
+  const p0=pokers[0];
+  if(p0){
+    p0.isAssaulter=true;
+    p0.mesh.position.set(player.position.x, 0, player.position.z + 1.0);
+    p0.mesh.rotation.y = Math.PI;
+  }
+  player.rotation.y = 0;
+  player.rotation.x = 0.35;
+  yaw = Math.PI * 0.75;
+  pitch = 0.25;
+  sousSuicide();
+  showBubble(p0?p0.mesh:player, 'Ну вот мы тебя и выебем', 4.0, {pitch:0.8, rate:1.0});
+}
+function sousSuicide(){
+  if(state.sousDead) return;
+  state.sousDead=true;
+  soundShot();
+  spawnBloodPool(npcSous.mesh.position.x, npcSous.mesh.position.z, 1.8);
+  const headPos=npcSous.mesh.position.clone(); headPos.y+=1.7;
+  for(let i=0;i<8;i++){
+    const chunk=new THREE.Mesh(new THREE.SphereGeometry(0.06,6,6), new THREE.MeshStandardMaterial({color:0x8a0d0d}));
+    chunk.position.copy(headPos);
+    scene.add(chunk);
+    printerParts.push({mesh:chunk, vx:(Math.random()*2-1)*3, vy:1+Math.random()*2, vz:(Math.random()*2-1)*3, life:1.8});
+  }
+  npcSous.mesh.rotation.x=-Math.PI/2;
+  npcSous.mesh.position.y=0.2;
+  npcSous.mesh.visible=true;
+  log('Су-шеф застрелился.');
+}
+function pressBreak(){
+  if(!state.breakActive) return;
+  state.breakCount++;
+  soundClick();
+  breakFreeBtn.textContent=`ВЫРВАТЬСЯ (${state.breakCount}/30)`;
+  if(state.breakCount>=30){
+    state.breakActive=false;
+    breakFreeBtn.style.display='none';
+    state.pokerEventPhase='fight';
+    player.rotation.x=0;
+    log('=== ТЫ ВЫРВАЛСЯ! УБЕЙ ИХ ИЗ АВТОМАТА ===');
+  }
+}
+
+/* ====== СЦЕНА В ДУШЕ (отдельный фильм) ====== */
+function startShowerScene(){
+  if(state.showerStarted) return;
+  state.showerStarted=true;
+  try{ if(ttsEnabled) window.speechSynthesis.cancel(); }catch(e){}
+  document.getElementById('hud').style.display='none';
+  document.getElementById('log').style.display='none';
+  document.getElementById('cross').style.display='none';
+  document.getElementById('prompt').style.display='none';
+  document.getElementById('cookBtn').style.display='none';
+  document.getElementById('modeBtn').style.display='none';
+  document.getElementById('hint').style.display='none';
+  document.getElementById('suicideDesktop').style.display='none';
+  breakFreeBtn.style.display='none';
+  document.getElementById('pokerBanner').style.display='none';
+  document.getElementById('pokerersBanner').style.display='none';
+  runShowerMovie();
+}
+function runShowerMovie(){
+  const showerScene=new THREE.Scene();
+  showerScene.background=new THREE.Color(0x0a1015);
+  showerScene.fog=new THREE.Fog(0x0a1015, 6, 16);
+
+  const sCam=new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 0.1, 100);
+  showerScene.add(new THREE.AmbientLight(0x88aacc,0.5));
+  const sKey=new THREE.PointLight(0xcfe6ff,1.2,12); sKey.position.set(0,3.2,0); showerScene.add(sKey);
+  const sFill=new THREE.PointLight(0x88aacc,0.6,10); sFill.position.set(-1,1.5,1); showerScene.add(sFill);
+
+  const tile=new THREE.MeshStandardMaterial({color:0xdfe8ee, roughness:0.6});
+  const tileDark=new THREE.MeshStandardMaterial({color:0x9fb4c0, roughness:0.7});
+  const sf=new THREE.Mesh(new THREE.PlaneGeometry(4,4), tile);
+  sf.rotation.x=-Math.PI/2; showerScene.add(sf);
+  const sw1=new THREE.Mesh(new THREE.BoxGeometry(4,3.2,0.1), tileDark); sw1.position.set(0,1.6,-2); showerScene.add(sw1);
+  const sw2=new THREE.Mesh(new THREE.BoxGeometry(0.1,3.2,4), tileDark); sw2.position.set(-2,1.6,0); showerScene.add(sw2);
+  const sw3=new THREE.Mesh(new THREE.BoxGeometry(0.1,3.2,4), tileDark); sw3.position.set(2,1.6,0); showerScene.add(sw3);
+  const drain=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,0.02,16), new THREE.MeshStandardMaterial({color:0x333333}));
+  drain.position.set(0,0.011,0); showerScene.add(drain);
+  const pipe=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,2.2,10), new THREE.MeshStandardMaterial({color:0xbfc4c9,metalness:0.8,roughness:0.3}));
+  pipe.position.set(0,2.2,-1.9); showerScene.add(pipe);
+  const pipeArm=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.6,10), new THREE.MeshStandardMaterial({color:0xbfc4c9,metalness:0.8,roughness:0.3}));
+  pipeArm.rotation.x=Math.PI/2; pipeArm.position.set(0,3.2,-1.6); showerScene.add(pipeArm);
+  const head=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.16,0.12,16), new THREE.MeshStandardMaterial({color:0xbfc4c9,metalness:0.8,roughness:0.3}));
+  head.position.set(0,3.15,-1.3); showerScene.add(head);
+  const headFace=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.18,0.02,16), new THREE.MeshStandardMaterial({color:0x666666}));
+  headFace.position.set(0,3.08,-1.3); showerScene.add(headFace);
+  const shShelf=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.04,0.2), new THREE.MeshStandardMaterial({color:0xdddddd}));
+  shShelf.position.set(-1.7,1.5,-1.4); showerScene.add(shShelf);
+  const shSoap=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.06,0.09), new THREE.MeshStandardMaterial({color:0xff9db3}));
+  shSoap.position.set(-1.75,1.55,-1.4); showerScene.add(shSoap);
+  const shShampoo=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.18,10), new THREE.MeshStandardMaterial({color:0x44aaff}));
+  shShampoo.position.set(-1.6,1.62,-1.4); showerScene.add(shShampoo);
+
+  const sp=makeCharacter({color:0xffffff});
+  sp.position.set(0,0,-0.5);
+  sp.rotation.y=Math.PI;
+  sp.rotation.x=0.25;
+  showerScene.add(sp);
+  if(sp.userData.head){ sp.userData.head.rotation.x=0.6; }
+  if(sp.userData.armL){ sp.userData.armL.rotation.x=-0.3; }
+  if(sp.userData.armR){ sp.userData.armR.rotation.x=-0.3; }
+
+  const waterGeo=new THREE.BufferGeometry();
+  const waterCount=180;
+  const wpos=new Float32Array(waterCount*3);
+  for(let i=0;i<waterCount;i++){
+    wpos[i*3+0]= (Math.random()*2-1)*0.35;
+    wpos[i*3+1]= 3.0 - Math.random()*2.2;
+    wpos[i*3+2]= -1.3 + (Math.random()*2-1)*0.25;
+  }
+  waterGeo.setAttribute('position', new THREE.BufferAttribute(wpos,3));
+  const waterMat=new THREE.PointsMaterial({color:0xbfe6ff, size:0.045, transparent:true, opacity:0.85});
+  const water=new THREE.Points(waterGeo, waterMat);
+  showerScene.add(water);
+
+  const steamMat=new THREE.SpriteMaterial({color:0xffffff, transparent:true, opacity:0.18, depthWrite:false});
+  const steamSpritesS=[];
+  for(let i=0;i<8;i++){
+    const s=new THREE.Sprite(steamMat.clone());
+    s.scale.set(1.2,1.2,1);
+    s.position.set((Math.random()*2-1)*1.2, 0.5+Math.random()*1.5, -1+Math.random()*2);
+    showerScene.add(s);
+    steamSpritesS.push({s, phase:Math.random()*10});
+  }
+
+  const pissMat=new THREE.MeshBasicMaterial({color:0xffd23a, transparent:true, opacity:0.9});
+  const pissStream=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.03,0.9,8), pissMat);
+  pissStream.position.set(0,0.7,-0.25);
+  showerScene.add(pissStream);
+  const pissStream2=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.03,0.9,8), pissMat);
+  pissStream2.position.set(0,0.7,0.25);
+  showerScene.add(pissStream2);
+  const pissPuddle=new THREE.Mesh(new THREE.PlaneGeometry(0.9,0.9), new THREE.MeshBasicMaterial({map:pissTex, transparent:true, opacity:0.85, depthWrite:false}));
+  pissPuddle.rotation.x=-Math.PI/2;
+  pissPuddle.position.set(0,0.02,-0.2);
+  showerScene.add(pissPuddle);
+
+  const caption=document.createElement('div');
+  caption.style.cssText='position:fixed;left:50%;bottom:14%;transform:translateX(-50%);z-index:46;color:#cfe6ff;font-size:clamp(16px,4vw,26px);text-shadow:0 0 14px #000;background:rgba(0,0,0,.4);padding:10px 22px;border-radius:10px;font-family:system-ui,Arial;text-align:center;max-width:90vw;pointer-events:none';
+  document.body.appendChild(caption);
+
+  const parts=[
+    {t:0.5, text:'Я ссу себе на ноги и плачу...'},
+    {t:4.5, text:'...как же больно, мой анал только зажил с прошлого покера...'},
+    {t:8.5, text:'...хочу вернуться домой к матери'},
+  ];
+  let partIdx=-1;
+
+  const shots=[
+    {t:0,   pos:new THREE.Vector3(2.2,1.8,1.8), look:new THREE.Vector3(0,1.2,-0.5)},
+    {t:3.0, pos:new THREE.Vector3(0.9,1.4,1.2), look:new THREE.Vector3(0,1.4,-0.5)},
+    {t:6.0, pos:new THREE.Vector3(0.2,2.9,-0.6), look:new THREE.Vector3(0,2.6,-1.2)},
+    {t:9.0, pos:new THREE.Vector3(1.4,0.5,1.0), look:new THREE.Vector3(0,0.5,-0.2)},
+    {t:12.0,pos:new THREE.Vector3(0,1.5,2.0),  look:new THREE.Vector3(0,1.3,-0.5)},
+  ];
+  let movieT=0;
+  const fadeEl=document.createElement('div');
+  fadeEl.style.cssText='position:fixed;inset:0;z-index:47;background:#000;opacity:0;transition:opacity 1.2s;pointer-events:none';
+  document.body.appendChild(fadeEl);
+
+  function lerp(a,b,t){ return a+(b-a)*t; }
+  function updateShowerMovie(dt){
+    if(!state.showerStarted) return;
+    movieT+=dt;
+    for(let i=0;i<parts.length;i++){
+      if(movieT>=parts[i].t && partIdx<i){
+        partIdx=i;
+        try{ if(ttsEnabled) window.speechSynthesis.cancel(); }catch(e){}
+        caption.textContent=parts[i].text;
+        speak(parts[i].text, {pitch:1.1, rate:0.9});
+      }
+    }
+    const pos=water.geometry.attributes.position;
+    for(let i=0;i<waterCount;i++){
+      pos.array[i*3+1] -= dt*(3.5+Math.random()*1.5);
+      if(pos.array[i*3+1]<0.1){
+        pos.array[i*3+1]=3.0;
+        pos.array[i*3+0]=(Math.random()*2-1)*0.35;
+        pos.array[i*3+2]=-1.3+(Math.random()*2-1)*0.25;
+      }
+    }
+    pos.needsUpdate=true;
+    for(const s of steamSpritesS){
+      s.phase+=dt;
+      s.s.position.y=0.5+Math.sin(s.phase)*0.5+0.5;
+      s.s.material.opacity=0.12+Math.sin(s.phase)*0.06;
+    }
+    const pulse=0.9+Math.sin(movieT*6)*0.1;
+    pissStream.scale.y=pulse;
+    pissStream2.scale.y=pulse;
+    let a=shots[0], b=shots[shots.length-1];
+    for(let i=0;i<shots.length-1;i++){
+      if(movieT>=shots[i].t && movieT<shots[i+1].t){ a=shots[i]; b=shots[i+1]; break; }
+    }
+    const seg=Math.max(0.001, b.t-a.t);
+    const k=Math.min(1, Math.max(0, (movieT-a.t)/seg));
+    const ease=k*k*(3-2*k);
+    sCam.position.set(lerp(a.pos.x,b.pos.x,ease), lerp(a.pos.y,b.pos.y,ease), lerp(a.pos.z,b.pos.z,ease));
+    sCam.lookAt(new THREE.Vector3(lerp(a.look.x,b.look.x,ease), lerp(a.look.y,b.look.y,ease), lerp(a.look.z,b.look.z,ease)));
+    renderer.render(showerScene, sCam);
+    if(movieT>12.5) fadeEl.style.opacity='1';
+    if(movieT>13.8){
+      state.showerStarted=false;
+      caption.remove(); fadeEl.remove();
+      renderer.render(scene, camera);
+      showEnding();
+    }
+  }
+  let sLast=performance.now();
+  function showerLoop(now){
+    const dt=Math.min(0.05,(now-sLast)/1000); sLast=now;
+    if(state.showerStarted){
+      updateShowerMovie(dt);
+      requestAnimationFrame(showerLoop);
+    }
+  }
+  requestAnimationFrame(showerLoop);
+}
+
+function showEnding(){
+  if(state.endingStarted) return;
+  state.endingStarted=true;
+  const screen=document.getElementById('endingScreen');
+  document.getElementById('endingText').textContent =
+    `Ты пережил смену. Сдано борщей: ${state.delivered.borsh}, завтраков: ${state.delivered.breakfast}. Убито официантов: ${state.kills}.`;
+  screen.style.display='flex';
+}
+document.getElementById('endingRestart').addEventListener('click',()=>{
+  document.getElementById('endingScreen').style.display='none';
+  state.char=null; state.started=false;
+  document.getElementById('menu').style.display='flex';
+  try{ if(ttsEnabled) window.speechSynthesis.cancel(); }catch(e){}
+  restartMenuMusic();
+  logEl.innerHTML='';
+  document.getElementById('hud').textContent='';
+  document.getElementById('hud').style.display='block';
+  document.getElementById('log').style.display='block';
+  document.getElementById('cross').style.display='block';
+  document.getElementById('cookBtn').style.display='none';
+  document.getElementById('modeBtn').style.display='block';
+  document.getElementById('hint').style.display='block';
+  document.getElementById('suicideDesktop').style.display='none';
+  breakFreeBtn.style.display='none';
+});
+
+/* ====== ВЗАИМОДЕЙСТВИЕ ====== */
+const promptEl=document.getElementById('prompt');
+const cookBtn=document.getElementById('cookBtn');
+const chefPanel=document.getElementById('chefPanel');
+const chefText=document.getElementById('chefText');
+document.getElementById('chefClose').addEventListener('click',()=>{ chefPanel.style.display='none'; });
+
+let nearStation=null;
+function stationAllowed(name){
+  if(name==='hot') return state.role==='hot'||state.role==='universal';
+  if(name==='cold') return state.role==='cold'||state.role==='universal';
+  return true;
+}
+function updateNear(){
+  const p=player.position; let best=null,bestD=1.7;
+  for(const [name,pos] of Object.entries(STATION)){
+    if(!stationAllowed(name)) continue;
+    const d=p.distanceTo(pos); if(d<bestD){bestD=d;best=name;}
+  }
+  nearStation=best;
+  if(best && !state.batch && !state.carrying){
+    const labels={hot:'Плита (борщ)', cold:'Стол (балтийский завтрак)', pass:'Раздача', printer:'Принтер чеков', chefDoor:'Дверь шефа'};
+    promptEl.textContent='E — '+labels[best]; promptEl.style.display='block';
+  } else if(best && state.batch && state.batch.ready && (best==='hot'||best==='cold')){
+    promptEl.textContent='E — забрать готовое'; promptEl.style.display='block';
+  } else if(best==='pass' && state.carrying){
+    promptEl.textContent='E — сдать на раздачу'; promptEl.style.display='block';
+  } else {
+    promptEl.style.display='none';
+  }
+}
+
+function tryInteract(){
+  if(!state.char || state.dead || state.dialogOpen || state.pokerEventPhase==='assault') return; initAudio();
+  const s=nearStation; if(!s) return;
+  if(s==='hot'||s==='cold'){
+    if(state.batch && state.batch.ready && state.batch.type===(s==='hot'?'borsh':'breakfast')){
+      state.carrying={type:state.batch.type,count:10};
+      state.batch=null; cookBtn.style.display='none';
+      log('Взял партию из 10 порций в руки. Неси на раздачу.');
+      soundClick();
+      return;
+    }
+    if(state.batch) return;
+    if(state.carrying){ log('Руки заняты. Сначала сдай на раздачу.'); return; }
+    const type=s==='hot'?'borsh':'breakfast';
+    state.batch={type,presses:0,ready:false};
+    cookBtn.style.display='block';
+    cookBtn.textContent=`ГОТОВИТЬ (0/10) — ${type==='borsh'?'БОРЩ':'ЗАВТРАК'}`;
+    log(type==='borsh'?'Начал партию борща.':'Начал партию балтийских завтраков.');
+  } else if(s==='pass'){
+    if(state.carrying){
+      const c=state.carrying;
+      const need=c.type==='borsh'?state.orders.borsh:state.orders.breakfast;
+      const give=Math.min(c.count,need);
+      if(c.type==='borsh'){ state.orders.borsh-=give; state.delivered.borsh+=give; }
+      else { state.orders.breakfast-=give; state.delivered.breakfast+=give; }
+      state.carrying=null; log(`Сдал на раздачу: ${give} ${c.type==='borsh'?'борщей':'завтраков'}.`); soundClick();
+    } else if(state.batch && state.batch.ready){
+      state.carrying={type:state.batch.type,count:10};
+      state.batch=null; cookBtn.style.display='none';
+      log('Взял партию в руки.');
+    } else log('На раздаче пока нечего сдавать.');
+  } else if(s==='printer'){
+    if(state.printerExploded) log('Принтер взорвался. Чеки больше не печатаются.');
+    else log(`Чек: борщи ${state.orders.borsh}, завтраки ${state.orders.breakfast}. Сдано: ${state.delivered.borsh}/${state.delivered.breakfast}.`);
+  } else if(s==='chefDoor'){
+    chefPanel.style.display='block';
+    chefText.textContent='Шеф играет в машинки.';
+  }
+}
+
+function pressCook(){
+  if(!state.batch || state.batch.ready || state.dead || state.dialogOpen || state.pokerEventPhase==='assault') return;
+  state.batch.presses++; soundClick();
+  cookBtn.textContent=`ГОТОВИТЬ (${state.batch.presses}/10) — ${state.batch.type==='borsh'?'БОРЩ':'ЗАВТРАК'}`;
+  if(state.batch.presses>=10){
+    state.batch.ready=true; state.made[state.batch.type]+=10;
+    cookBtn.textContent='ГОТОВО! Забери (E у плиты/стола)';
+    log('Партия готова: 10 порций. Нажми E у станции, чтобы забрать.');
+  }
+}
+cookBtn.addEventListener('click',pressCook);
+
+/* ====== РЕЖИМ ====== */
+const modeBtn=document.getElementById('modeBtn');
+function toggleMode(){
+  if(state.mode==='normal'){
+    state.mode='tournament'; modeBtn.textContent='Режим: ПОКЕРНЫЙ ТУРНИР'; modeBtn.style.background='#7a1f1f';
+    showPokerBanner();
+    log('=== ПОКЕРНЫЙ ТУРНИР НАЧАЛСЯ ==='); log('Принтер сходит с ума. Официанты орут.');
+    spawnOrders(100,50); soundYell();
+    spawnPokerWaiters();
+  } else {
+    state.mode='normal'; modeBtn.textContent='Режим: Обычная работа'; modeBtn.style.background='#333';
+    log('Турнир закончился. Кухня выдыхает.');
+  }
+}
+modeBtn.addEventListener('click',()=>{ initAudio(); toggleMode(); });
+
+/* ====== СТАТЫ ====== */
+const WAITER_LINES_OLD = [
+  'ГДЕ МОЙ БОРЩ?!','ГДЕ МОЙ БАЛТИЙСКИЙ ЗАВТРАК?!','ВЫ ЧЁ ОХУЕЛИ ТАМ?!','МЕНЯ ТАМ СКОРО ВЫЕБУТ!',
+  'Я ЖДУ БОРЩ С 2019 ГОДА!','У МЕНЯ СТОЛ ОСТЫЛ, СУКА!','ШЕФ, Я НЕ ВЫВЕЗУ!','БОРЩ ИЛИ Я УВОЛЬНЯЮСЬ!',
+  'У МЕНЯ ГОСТИ ЕДЯТ САЛФЕТКИ!','ТАРЕЛКА ПУСТАЯ, КАК МОЯ ЖИЗНЬ!','ДАЙТЕ МНЕ ЧТО-НИБУДЬ, Я УМРУ!',
+  'Я НЕ МОГУ НЕСТИ ПУСТОТУ!','ГОСТЬ СПРОСИЛ БОРЩ, Я СПРОСИЛ СЕБЯ ЗАЧЕМ!','ЭТО НЕ КУХНЯ, ЭТО АД!',
+  'Я СЕЙЧАС САМ СВАРЮ!','У МЕНЯ РУКИ ТРЯСУТСЯ!','БОРЩ! БОРЩ! БОРЩ!','ЗАВТРАК ИЛИ СМЕРТЬ!',
+  'Я НЕ ВЫЙДУ ОТСЮДА ЖИВЫМ!','СУ-ШЕФ, ТЫ ГДЕ?!','ГОРЯЧНИК, ТЫ СПИШЬ?!','ХОЛОДНИЦА, ОЧНИСЬ!',
+  'У МЕНЯ ГОСТЬ УЖЕ УШЁЛ!','Я ПОТЕРЯЛ СЧЁТ ЗАКАЗАМ!','МОЙ СТОЛ НОМЕР 13, ОН ПРОКЛЯТ!',
+  'Я НЕ ПОДПИСЫВАЛСЯ НА ЭТО!',
+];
+const WAITER_LINES_THREATS = [
+  'МАМЕ ТВОЕЙ БОРЩ СВАРЮ, ГОРЯЧНИК!',
+  'Я ТВОЮ МАМУ В КАСТРЮЛЕ СВАРЮ!',
+  'ТВОЯ БАБКА БУДЕТ БОРЩ ХЛЕБАТЬ ИЗ УНИТАЗА!',
+  'ЖЕНУ ТВОЮ В БОРЩ ЗАСУНУ, ГОРЯЧНИК!',
+  'ДЕТИ ТВОИ БУДУТ ЗАВТРАК ЖРАТЬ ИЗ ПОМОЙКИ!',
+  'СОБАКУ ТВОЮ В КОТЁЛ ЗАКИНУ!',
+  'ТЁЩУ ТВОЮ ПОСАЖУ НА ЦЕПЬ У РАЗДАЧИ!',
+  'Я ТВОЕЙ МАМЕ БОРЩ НА ГОЛОВУ ВЫЛЬЮ!',
+  'ТВОЙ БАТЯ БУДЕТ МЫТЬ ПОЛЫ ЯЗЫКОМ!',
+  'ДЕД ТВОЙ БУДЕТ ЖРАТЬ ОБЪЕДКИ С ПОЛА!',
+  'Я ТВОЮ СЕМЬЮ ПРОДАМ В КАЗИНО ЗА ФИШКИ!',
+  'МАМКА ТВОЯ УЖЕ У НАС В ПОДСОБКЕ, ГОРЯЧНИК!',
+  'ТВОЯ ЖЕНА БУДЕТ НОСИТЬ БОРЩ В ГОЛОВЕ!',
+  'Я ТЕБЕ В БОРЩ НАССУ, А ТЫ СВАРИШЬ!',
+  'ТВОИ ДЕТИ БУДУТ ЕСТЬ ОДНИ ОГРЫЗКИ!',
+  'БАБУШКУ ТВОЮ В ДУХОВКУ, СУКА!',
+  'Я ТВОЮ МАТЬ В КАСТРЮЛЕ УТОПЛЮ!',
+  'ТВОЯ СЕМЬЯ БУДЕТ ПЛАТИТЬ ЗА ТВОЙ БОРЩ!',
+  'ГОРЯЧНИК, Я ТВОЮ РОДНЮ ВЫЕБУ!',
+  'ТВОЯ МАМА БУДЕТ КРИЧАТЬ «ГДЕ БОРЩ»!',
+  'Я ТВОЮ БАБКУ СВАРЮ В БОРЩЕ!',
+  'ТВОЙ ДЕД БУДЕТ ЛИЗАТЬ КАСТРЮЛУ!',
+  'Я ТВОЮ ЖЕНУ ВЫДАМ ОФИЦИАНТАМ НА ПОТОМ!',
+  'ТВОИ ДЕТИ СТАНУТ ПОСУДОМОЙКАМИ В КАЗИНО!',
+  'Я ТВОЮ СОБАКУ СВАРЮ В БОРЩЕ!',
+  'ТЁЩА ТВОЯ БУДЕТ СПАТЬ У ПРИНТЕРА!',
+  'Я ТВОЕЙ МАМЕ НОГИ ПЕРЕЛОМАЮ КАСТРЮЛЕЙ!',
+  'ТВОЯ СЕМЬЯ ПРОКЛЯТА ЭТИМ БОРЩОМ!',
+  'ГОРЯЧНИК, ТЫ СЕМЬЮ УЖЕ ПОХОРОНИЛ?',
+  'Я ТВОЮ РОДНЮ В БОРЩ ЗАКРУЧУ!',
+  'МАТЬ ТВОЯ БУДЕТ БЕГАТЬ С ТАРЕЛКАМИ ДО СМЕРТИ!',
+  'Я ТВОЮ БАБУШКУ ОТДАМ НА МЯСО!',
+  'ТВОЙ ОТЕЦ БУДЕТ ПИТЬ БОРЩ ИЗ КАСТРЮЛИ!',
+];
+function randomWaiterLine(){
+  const arr = state.orders.borsh >= 1000 ? WAITER_LINES_THREATS : WAITER_LINES_OLD;
+  return arr[Math.floor(Math.random()*arr.length)];
+}
+
+function updateStats(dt){
+  const totalOrders=state.orders.borsh+state.orders.breakfast;
+  let pressure= state.mode==='tournament'? Math.min(1,totalOrders/400) : Math.min(1,totalOrders/30);
+  const char=state.role;
+  const b=state.orders.borsh;
+  if(!state.hotPuddleSpawned && b>=300){
+    state.hotPuddleSpawned=true;
+    const hx=(npcHot.off? player.position.x : npcHot.mesh.position.x);
+    const hz=(npcHot.off? player.position.z : npcHot.mesh.position.z);
+    spawnFloorPuddle(hx,hz, pissTex, 2.6);
+    soundPiss();
+    log('Горячник обсыкается. Лужа остаётся на полу.');
+    showBubble(npcHot.mesh, 'ОБОС...', 3.0);
+  }
+  if(!state.hotShitSpawned && b>=600){
+    state.hotShitSpawned=true;
+    const hx=(npcHot.off? player.position.x : npcHot.mesh.position.x);
+    const hz=(npcHot.off? player.position.z : npcHot.mesh.position.z);
+    spawnFloorPuddle(hx,hz, shitTex, 2.8);
+    spawnShitPile(hx+0.6, hz+0.3, false);
+    soundShit();
+    log('Из горячника выпадает говно.');
+    showBubble(npcHot.mesh, 'ОБОСРАЛСЯ', 3.0);
+  }
+  if(!state.hotBloodSpawned && b>=1000){
+    state.hotBloodSpawned=true;
+    const hx=(npcHot.off? player.position.x : npcHot.mesh.position.x);
+    const hz=(npcHot.off? player.position.z : npcHot.mesh.position.z);
+    spawnFloorPuddle(hx,hz, bloodTex, 3.2);
+    spawnShitPile(hx+0.7, hz+0.4, true);
+    soundShit();
+    log('Из горячника выпадает говно с кровью.');
+    showBubble(npcHot.mesh, 'КРОВЬ...', 3.0);
+    if(!state.knifeAvailable){
+      state.knifeAvailable=true;
+      weaponGroup.visible=true; knifeMesh.visible=true; gunMesh.visible=false;
+      document.getElementById('btnAttackT').style.display='flex';
+      log('=== ПОЛУЧЕН НОЖ ===');
+      log('Q / клик — удар. Официант умирает с двух тычек.');
+    }
+  }
+  if(state.kills>=20 && !state.gunAvailable){
+    state.gunAvailable=true;
+    knifeMesh.visible=false;
+    gunMesh.visible=true;
+    weaponGroup.visible=true;
+    document.getElementById('btnSuicide').style.display='flex';
+    document.getElementById('btnAttackT').style.display='flex';
+    document.getElementById('suicideDesktop').style.display='block';
+    log('=== ПОЛУЧЕН АВТОМАТ ===');
+    log('Q / клик — стрелять. Появилась кнопка «ЗАСТРЕЛИТЬСЯ».');
+    soundYell();
+  }
+  if(state.hotBloodSpawned){
+    state.climbTimer-=dt;
+    if(state.climbTimer<=0){
+      state.climbTimer=1.6+Math.random()*1.2;
+      const candidates=waiters.filter(w=>w.alive && !w.insideKitchen && !w.climb);
+      const toSend=1+(Math.random()<0.5?1:0);
+      for(let i=0;i<toSend && i<candidates.length;i++){
+        const w=candidates[i];
+        w.climb=true; w.climbT=0;
+        w.homeZ = w.mesh.position.z;
+        w.homeX = w.mesh.position.x;
+      }
+    }
+  }
+  if(state.mode==='tournament'){
+    state.waiterTimer-=dt;
+    if(state.waiterTimer<=0){
+      state.waiterTimer=2.5;
+      const line=randomWaiterLine();
+      log(line); soundYell();
+      const alive=waiters.filter(w=>w.alive);
+      if(alive.length){
+        const w=alive[Math.floor(Math.random()*alive.length)];
+        showBubble(w.mesh, line.replace('?!','').slice(0,40), 2.2);
+        if(Math.random()<0.5) soundWaiterScream(0.8+Math.random()*0.6);
+      }
+    }
+  } else {
+    state.waiterTimer-=dt;
+    if(state.waiterTimer<=0){
+      state.waiterTimer=8;
+      if(Math.random()<0.4) log('Официант: «Спасибо, шеф».');
+    }
+  }
+}
+
+/* ====== HUD ====== */
+const hud=document.getElementById('hud');
+function updateHUD(){
+  const c=state.role?({hot:'Горячник',cold:'Холодница',universal:'Повар-универсал'}[state.role]):'—';
+  hud.textContent =
+`Персонаж: ${c}
+Режим: ${state.mode==='normal'?'Обычная работа':'ПОКЕРНЫЙ ТУРНИР'}
+Заказы: борщи ${state.orders.borsh} · завтраки ${state.orders.breakfast}
+Сдано: борщи ${state.delivered.borsh} · завтраки ${state.delivered.breakfast}
+Приготовлено: борщи ${state.made.borsh}
+Партия: ${state.batch? `${state.batch.type==='borsh'?'борщ':'завтрак'} ${state.batch.presses}/10${state.batch.ready?' ГОТОВО':''}`:'—'}
+В руках: ${state.carrying? `${state.carrying.count} ${state.carrying.type==='borsh'?'борщей':'завтраков'}`:'—'}
+Оружие: ${state.gunAvailable?'АВТОМАТ':state.knifeAvailable?'НОЖ':'—'}
+Убито официантов: ${state.kills}
+Принтер: ${state.printerExploded?'ВЗОРВАН':'работает'}`;
+}
+
+/* ====== АНИМАЦИЯ ПЕРСОНАЖА ====== */
+function animateChar(mesh, moving, cooking, dt, air, holding=false){
+  const u=mesh.userData;
+  if(holding){
+    u.armL.rotation.x = -1.4; u.armR.rotation.x = -1.4;
+    u.legL.rotation.x *= 0.8; u.legR.rotation.x *= 0.8;
+    return;
+  }
+  if(air){
+    u.armL.rotation.x = -2.0; u.armR.rotation.x = -2.0;
+    u.legL.rotation.x = -0.5; u.legR.rotation.x = 0.4;
+  } else if(moving){
+    u.phase += dt*8;
+    const s=Math.sin(u.phase)*0.5;
+    u.legL.rotation.x = s; u.legR.rotation.x = -s;
+    u.armL.rotation.x = -s*0.8; u.armR.rotation.x = s*0.8;
+  } else if(cooking){
+    u.phase += dt*10;
+    const s=Math.sin(u.phase)*0.6;
+    u.armL.rotation.x = -1.2 + s; u.armR.rotation.x = -1.2 - s;
+    u.legL.rotation.x *= 0.8; u.legR.rotation.x *= 0.8;
+  } else {
+    u.legL.rotation.x *= 0.8; u.legR.rotation.x *= 0.8;
+    u.armL.rotation.x *= 0.8; u.armR.rotation.x *= 0.8;
+  }
+}
+
+/* ====== АНИМАЦИЯ ОРУЖИЯ ====== */
+function animateWeapon(dt){
+  if(weaponAnim.swingT>0){
+    weaponAnim.swingT-=dt;
+    const t=1-(weaponAnim.swingT/weaponAnim.swingDur);
+    const ang = Math.sin(t*Math.PI);
+    knifeMesh.rotation.x = -0.3 - ang*1.6;
+    knifeMesh.position.z = ang*0.25;
+    knifeMesh.position.y = -ang*0.15;
+    if(player.userData && player.userData.armR){
+      player.userData.armR.rotation.x = -0.8 - ang*0.8;
+    }
+  } else if(state.knifeAvailable && !state.gunAvailable){
+    knifeMesh.rotation.x = -0.3;
+    knifeMesh.position.z = 0;
+    knifeMesh.position.y = 0;
+  }
+  if(weaponAnim.shootT>0){
+    weaponAnim.shootT-=dt;
+    const t=1-(weaponAnim.shootT/weaponAnim.shootDur);
+    const kick = Math.sin(t*Math.PI);
+    gunMesh.position.z = -kick*0.15;
+    gunMesh.rotation.x = -kick*0.25;
+    if(player.userData && player.userData.armR){
+      player.userData.armR.rotation.x = -1.1 - kick*0.3;
+    }
+  } else if(state.gunAvailable){
+    gunMesh.position.z = 0;
+    gunMesh.rotation.x = 0;
+  }
+  if(weaponAnim.flashT>0){
+    weaponAnim.flashT-=dt;
+    muzzleFlash.material.opacity = Math.max(0, weaponAnim.flashT/0.08);
+  } else {
+    muzzleFlash.material.opacity = 0;
+  }
+}
+
+/* ====== ДВИЖЕНИЕ ИГРОКА ====== */
+const speed=4.6;
+function updatePlayer(dt){
+  if(!state.char || state.dead || state.dialogOpen) return;
+  if(state.pokerEventPhase==='assault') return;
+  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+  const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+  const move=new THREE.Vector3();
+  if(keys['KeyW']) move.add(forward);
+  if(keys['KeyS']) move.sub(forward);
+  if(keys['KeyD']) move.add(right);
+  if(keys['KeyA']) move.sub(right);
+  if(isTouch && joyActive){
+    move.add(forward.clone().multiplyScalar(-joyVec.y));
+    move.add(right.clone().multiplyScalar(joyVec.x));
+  }
+  let moving=false;
+  if(move.lengthSq()>0.0001){
+    move.normalize().multiplyScalar(speed*dt);
+    const nx=player.position.x+move.x, nz=player.position.z+move.z;
+    if(!collide(nx,player.position.z)) player.position.x=nx;
+    if(!collide(player.position.x,nz)) player.position.z=nz;
+    moving=true;
+    const targetAngle=Math.atan2(move.x, move.z);
+    player.rotation.y=targetAngle;
+    state.stepTimer-=dt;
+    if(state.stepTimer<=0){ state.stepTimer=0.35; soundStep(); }
+  }
+  playerPhys.vy += playerPhys.gravity*dt;
+  playerPhys.y += playerPhys.vy*dt;
+  if(playerPhys.y<=0){ playerPhys.y=0; playerPhys.vy=0; playerPhys.grounded=true; }
+  else playerPhys.grounded=false;
+  player.position.y = playerPhys.y;
+  animateChar(player, moving, !!(state.batch&&!state.batch.ready), dt, !playerPhys.grounded, !!state.carrying);
+  animateWeapon(dt);
+}
+
+/* ====== РАСТАЛКИВАНИЕ ====== */
+function separateWaiters(dt){
+  const list=waiters.filter(w=>w.alive);
+  const minDist=0.55;
+  for(let i=0;i<list.length;i++){
+    for(let j=i+1;j<list.length;j++){
+      const a=list[i], b=list[j];
+      const dx=b.mesh.position.x-a.mesh.position.x;
+      const dz=b.mesh.position.z-a.mesh.position.z;
+      const d=Math.hypot(dx,dz);
+      if(d>0 && d<minDist){
+        const push=(minDist-d)/2;
+        const nx=dx/d, nz=dz/d;
+        a.mesh.position.x-=nx*push; a.mesh.position.z-=nz*push;
+        b.mesh.position.x+=nx*push; b.mesh.position.z+=nz*push;
+      }
+    }
+  }
+  const plist=pokers.filter(p=>p.alive);
+  for(let i=0;i<plist.length;i++){
+    for(let j=i+1;j<plist.length;j++){
+      const a=plist[i], b=plist[j];
+      const dx=b.mesh.position.x-a.mesh.position.x;
+      const dz=b.mesh.position.z-a.mesh.position.z;
+      const d=Math.hypot(dx,dz);
+      if(d>0 && d<minDist){
+        const push=(minDist-d)/2;
+        const nx=dx/d, nz=dz/d;
+        a.mesh.position.x-=nx*push; a.mesh.position.z-=nz*push;
+        b.mesh.position.x+=nx*push; b.mesh.position.z+=nz*push;
+      }
+    }
+  }
+}
+
+/* ====== NPC ЛОГИКА ====== */
+function updateNPCs(dt){
+  const speedMul = state.mode==='tournament'?1.6:1.0;
+  for(const n of npcs){
+    if(n.off) continue;
+    if(n===npcSous && (state.dialogOpen || state.sousWalking)){
+      const dir=n.target.clone().sub(n.mesh.position); dir.y=0;
+      let moving=false;
+      if(dir.length()>0.2){
+        dir.normalize();
+        const nx=n.mesh.position.x+dir.x*n.speed*dt;
+        const nz=n.mesh.position.z+dir.z*n.speed*dt;
+        if(!collide(nx,n.mesh.position.z,0.28)) n.mesh.position.x=nx;
+        if(!collide(n.mesh.position.x,nz,0.28)) n.mesh.position.z=nz;
+        n.mesh.rotation.y=Math.atan2(dir.x,dir.z);
+        moving=true;
+      }
+      animateChar(n.mesh, moving, false, dt, false);
+      continue;
+    }
+    n.timer-=dt;
+    const spd=n.speed*speedMul;
+    if(n.role==='hot'){
+      if(n.state==='idle' && n.timer<=0){ n.target.set(hotX+0.9,0,1.6); n.state='work'; n.timer=2+Math.random()*2; }
+      else if(n.state==='work' && n.timer<=0){ n.target.set(hotX+1.6,0,1.6+(Math.random()*2-1)*1.2); n.state='move'; n.timer=1.5+Math.random()*1.5; }
+      else if(n.state==='move' && n.timer<=0){ n.state='idle'; n.timer=0.6+Math.random()*1.2; }
+    } else if(n.role==='cold'){
+      if(n.state==='idle' && n.timer<=0){ n.target.set(coldX-0.9,0,-0.6); n.state='work'; n.timer=2+Math.random()*2; }
+      else if(n.state==='work' && n.timer<=0){ n.target.set(coldX-1.6,0,-0.6+(Math.random()*2-1)*1.2); n.state='move'; n.timer=1.5+Math.random()*1.5; }
+      else if(n.state==='move' && n.timer<=0){ n.state='idle'; n.timer=0.6+Math.random()*1.2; }
+    } else if(n.role==='sous'){
+      if(n.state==='idle' && n.timer<=0){ n.target.set(0,0,passPos.z-0.9); n.state='work'; n.timer=2+Math.random()*2; }
+      else if(n.state==='work' && n.timer<=0){ n.target.set((Math.random()*2-1)*1.5,0,passPos.z-1.6); n.state='move'; n.timer=1.5+Math.random()*1.5; }
+      else if(n.state==='move' && n.timer<=0){ n.state='idle'; n.timer=0.6+Math.random()*1.2; }
+    } else if(n.role==='chef'){
+      if(!n.chefState) n.chefState='sit';
+      if(n.chefState==='sit'){
+        n.target.set(CHEF_X-0.6,0,CHEF_Z-1.3);
+        if(n.timer<=0){ n.chefState='stand'; n.timer=6+Math.random()*6; }
+      } else if(n.chefState==='stand'){
+        n.target.set(CHEF_X+0.9,0,CHEF_Z-0.3);
+        if(n.timer<=0){ n.chefState='sit'; n.timer=10+Math.random()*10; }
+      }
+    }
+    const dir=n.target.clone().sub(n.mesh.position); dir.y=0;
+    let moving=false;
+    if(dir.length()>0.2){
+      dir.normalize();
+      const nx=n.mesh.position.x+dir.x*spd*dt;
+      const nz=n.mesh.position.z+dir.z*spd*dt;
+      if(!collide(nx,n.mesh.position.z,0.28)) n.mesh.position.x=nx;
+      if(!collide(n.mesh.position.x,nz,0.28)) n.mesh.position.z=nz;
+      n.mesh.rotation.y=Math.atan2(dir.x,dir.z);
+      moving=true;
+    }
+    if(n.role==='chef'){
+      const dx=player.position.x-n.mesh.position.x, dz=player.position.z-n.mesh.position.z;
+      const d=Math.hypot(dx,dz);
+      if(d<4 && n.chefState==='sit'){
+        n.mesh.rotation.y=Math.atan2(dx,dz);
+      }
+    }
+    animateChar(n.mesh, moving, n.state==='work'&&!moving, dt, false);
+  }
+
+  const windowZ = ROOM_D/2 + 0.6;
+  const alive = waiters.filter(w=>w.alive);
+  for(const w of alive){
+    const spMul=speedMul;
+    if(w.insideKitchen){
+      const dx=player.position.x-w.mesh.position.x, dz=player.position.z-w.mesh.position.z;
+      const d=Math.hypot(dx,dz)||1;
+      const sp=(w.isBoss?1.9:2.6)*spMul;
+      w.mesh.position.x += (dx/d)*sp*dt;
+      w.mesh.position.z += (dz/d)*sp*dt;
+      if(d<0.8){ w.mesh.position.x -= (dx/d)*0.2; w.mesh.position.z -= (dz/d)*0.2; }
+      w.mesh.rotation.y=Math.atan2(dx,dz);
+      animateChar(w.mesh, true, false, dt, false);
+      w.phase+=dt*10;
+      if(Math.random()<0.02) soundWaiterScream(0.9+Math.random()*0.5);
+      continue;
+    }
+    if(w.climb){
+      w.climbT += dt;
+      const t=Math.min(1, w.climbT/1.8);
+      w.mesh.position.y = Math.sin(t*Math.PI)*1.4;
+      w.mesh.position.z = w.homeZ - t*(1.6);
+      w.mesh.userData.legL.rotation.x = Math.sin(t*Math.PI)*1.2;
+      w.mesh.userData.legR.rotation.x = -Math.sin(t*Math.PI)*1.2;
+      w.mesh.userData.armL.rotation.x = -1.5 - Math.sin(t*Math.PI)*0.6;
+      w.mesh.userData.armR.rotation.x = -1.5 - Math.sin(t*Math.PI)*0.6;
+      if(t>=1){
+        w.insideKitchen=true; w.climb=false; w.climbT=0;
+        w.mesh.position.y=0;
+        w.mesh.position.z = passPos.z - 1.2 - Math.random()*0.5;
+        w.chase=true;
+        soundWaiterScream(1.0);
+      }
+      continue;
+    }
+    if(w.scaredTimer>0){
+      w.scaredTimer-=dt;
+      const awayX = w.homeX + (w.homeX>0? 1.5:-1.5);
+      const awayZ = w.homeZ + 1.5;
+      w.mesh.position.x += (awayX - w.mesh.position.x)*dt*2;
+      w.mesh.position.z += (awayZ - w.mesh.position.z)*dt*2;
+      w.mesh.rotation.y = Math.PI + Math.sin(w.phase*10)*0.3;
+      w.phase+=dt*8;
+      animateChar(w.mesh, true, false, dt, false);
+      continue;
+    }
+    if(w.state==='queue' || w.state==='leaving'){
+      const needB = state.orders.borsh>0 && (state.mode==='normal' || Math.random()<0.5);
+      const needBr = state.orders.breakfast>0 && (state.mode==='normal' || Math.random()<0.5);
+      if((needB||needBr) && w.state==='queue'){
+        w.order = needB && (!needBr || Math.random()<0.5) ? 'borsh':'breakfast';
+        w.state='toWindow';
+      } else if(w.state==='leaving' && w.timer<=0){
+        w.timer=2+Math.random()*2;
+        w.state='queue';
+      } else {
+        w.phase += dt*(state.mode==='tournament'?7:3)*spMul;
+        const bob=Math.sin(w.phase)*0.06;
+        w.mesh.position.x = w.homeX + Math.sin(w.phase*0.7)*0.10;
+        w.mesh.position.y = Math.abs(bob)*0.3;
+        w.mesh.position.z = w.homeZ + Math.cos(w.phase*0.5)*0.08;
+        const amp = state.mode==='tournament'?1.2:0.35;
+        w.mesh.userData.armL.rotation.x = -1.0 + Math.sin(w.phase*1.7)*amp*0.5;
+        w.mesh.userData.armR.rotation.x = -1.0 - Math.sin(w.phase*1.7)*amp*0.5;
+        w.mesh.rotation.y = Math.PI + Math.sin(w.phase*0.8)*0.15;
+        w.shout-=dt;
+        if(w.shout<=0 && state.mode==='tournament'){
+          w.shout=5+Math.random()*5;
+          w.mesh.userData.armL.rotation.x=-2.2;
+          w.mesh.userData.armR.rotation.x=-2.2;
+        }
+      }
+    }
+    if(w.state==='toWindow'){
+      const tx = w.order==='borsh' ? -1.5 : 1.5;
+      const tz = windowZ;
+      const dx=tx-w.mesh.position.x, dz=tz-w.mesh.position.z;
+      const d=Math.hypot(dx,dz)||1;
+      const sp=(w.isBoss?1.6:2.0)*spMul;
+      w.mesh.position.x += (dx/d)*sp*dt;
+      w.mesh.position.z += (dz/d)*sp*dt;
+      w.mesh.rotation.y=Math.atan2(dx,dz);
+      animateChar(w.mesh, true, false, dt, false);
+      if(d<0.35){
+        w.state='atWindow';
+        w.timer=0.8+Math.random()*0.8;
+        if(w.order==='borsh' && state.delivered.borsh>0){ state.delivered.borsh--; state.orders.borsh=Math.max(0,state.orders.borsh-1); }
+        else if(w.order==='breakfast' && state.delivered.breakfast>0){ state.delivered.breakfast--; state.orders.breakfast=Math.max(0,state.orders.breakfast-1); }
+        else { w.order=null; }
+        soundClick();
+      }
+    } else if(w.state==='atWindow'){
+      w.timer-=dt;
+      w.mesh.userData.armL.rotation.x = -1.6;
+      w.mesh.userData.armR.rotation.x = -1.6;
+      if(w.timer<=0){
+        w.state='leaving';
+        w.timer=2+Math.random()*2;
+        const backX = w.homeX + (Math.random()*2-1)*1.5;
+        const backZ = w.homeZ + 1.5 + Math.random()*1.5;
+        w.targetX=backX; w.targetZ=backZ;
+      }
+    } else if(w.state==='leaving'){
+      const dx=w.targetX-w.mesh.position.x, dz=w.targetZ-w.mesh.position.z;
+      const d=Math.hypot(dx,dz)||1;
+      if(d>0.3){
+        const sp=1.8*spMul;
+        w.mesh.position.x += (dx/d)*sp*dt;
+        w.mesh.position.z += (dz/d)*sp*dt;
+        w.mesh.rotation.y=Math.atan2(dx,dz);
+        animateChar(w.mesh, true, false, dt, false);
+      } else {
+        w.homeX = w.targetX; w.homeZ = w.targetZ;
+        w.state='queue';
+      }
+    }
+    if(w.isBoss && w.state==='queue' && w.timer<=0){
+      w.timer=3+Math.random()*2;
+      w.order = state.orders.borsh>0?'borsh':(state.orders.breakfast>0?'breakfast':null);
+      if(w.order) w.state='toWindow';
+    }
+  }
+  separateWaiters(dt);
+
+  if(state.pokerEventPhase==='run'){
+    for(const p of pokers){
+      if(!p.alive) continue;
+      const dx=p.targetX-p.mesh.position.x, dz=p.targetZ-p.mesh.position.z;
+      const d=Math.hypot(dx,dz)||1;
+      const sp=3.2;
+      p.mesh.position.x += (dx/d)*sp*dt;
+      p.mesh.position.z += (dz/d)*sp*dt;
+      p.mesh.rotation.y=Math.atan2(dx,dz);
+      p.phase += dt*12;
+      const s=Math.sin(p.phase)*0.6;
+      p.mesh.userData.legL.rotation.x=s; p.mesh.userData.legR.rotation.x=-s;
+      p.mesh.userData.armL.rotation.x=-s*0.8; p.mesh.userData.armR.rotation.x=s*0.8;
+    }
+    state._pokerRunTimer=(state._pokerRunTimer||0)+dt;
+    const allClose = pokers.every(p=>!p.alive || Math.hypot(p.targetX-p.mesh.position.x, p.targetZ-p.mesh.position.z)<0.8);
+    if(allClose || state._pokerRunTimer>3){
+      state._pokerRunTimer=0;
+      startAssault();
+    }
+  } else if(state.pokerEventPhase==='assault'){
+    state.assaultTimer+=dt;
+    const p0=pokers.find(p=>p.alive);
+    if(p0){
+      p0.mesh.position.x = player.position.x;
+      p0.mesh.position.z = player.position.z + 1.0;
+      p0.mesh.rotation.y = Math.PI;
+      p0.phase += dt*10;
+      const s=Math.sin(p0.phase)*0.25;
+      p0.mesh.position.z += s*0.3;
+      p0.mesh.userData.armL.rotation.x=-1.2;
+      p0.mesh.userData.armR.rotation.x=-1.2;
+    }
+    player.rotation.y = 0;
+    player.rotation.x = 0.35;
+    if(state.assaultTimer>=10 && !state.breakBtnShown){
+      state.breakBtnShown=true;
+      state.breakActive=true;
+      state.breakCount=0;
+      breakFreeBtn.style.display='block';
+      breakFreeBtn.textContent='ВЫРВАТЬСЯ (0/30)';
+    }
+    state.pokerLineTimer-=dt;
+    if(state.pokerLineTimer<=0 && pokers.length){
+      state.pokerLineTimer=2.5;
+      const p=pokers[Math.floor(Math.random()*pokers.length)];
+      const line=randomPokerLine();
+      log(line);
+      if(p && p.alive) showBubble(p.mesh, line.slice(0,40), 2.2, {pitch:0.9, rate:1.1});
+      soundYell();
+    }
+  } else if(state.pokerEventPhase==='fight'){
+    for(const p of pokers){
+      if(!p.alive) continue;
+      const dx=player.position.x-p.mesh.position.x, dz=player.position.z-p.mesh.position.z;
+      const d=Math.hypot(dx,dz)||1;
+      const sp=2.4;
+      p.mesh.position.x += (dx/d)*sp*dt;
+      p.mesh.position.z += (dz/d)*sp*dt;
+      if(d<0.8){ p.mesh.position.x -= (dx/d)*0.2; p.mesh.position.z -= (dz/d)*0.2; }
+      p.mesh.rotation.y=Math.atan2(dx,dz);
+      p.phase += dt*10;
+      const s=Math.sin(p.phase)*0.6;
+      p.mesh.userData.legL.rotation.x=s; p.mesh.userData.legR.rotation.x=-s;
+      p.mesh.userData.armL.rotation.x=-s*0.8; p.mesh.userData.armR.rotation.x=s*0.8;
+    }
+    state.pokerLineTimer-=dt;
+    if(state.pokerLineTimer<=0){
+      state.pokerLineTimer=2.5;
+      const aliveP=pokers.filter(p=>p.alive);
+      if(aliveP.length){
+        const p=aliveP[Math.floor(Math.random()*aliveP.length)];
+        const line=randomPokerLine();
+        log(line);
+        showBubble(p.mesh, line.slice(0,40), 2.2, {pitch:0.9, rate:1.1});
+        soundYell();
+      }
+    }
+  }
+}
+
+/* ====== КАМЕРА ====== */
+function cameraBlocked(x,z){
+  if(x<-ROOM_W/2+0.3||x>ROOM_W/2-0.3){
+    const inChefX = x>CHEF_X-CHEF_W/2-0.2 && x<CHEF_X+CHEF_W/2+0.2;
+    const inChefZ = z>CHEF_Z-CHEF_D/2-0.2 && z<CHEF_Z+CHEF_D/2+0.2;
+    if(inChefX&&inChefZ) { }
+    else return true;
+  }
+  if(z>ROOM_D/2-0.3) return true;
+  if(z<-ROOM_D/2+0.3){
+    const inDoor = Math.abs(x-DOOR_X) < DOOR_W/2;
+    if(!inDoor) return true;
+  }
+  if(Math.abs(x-passPos.x)<OPEN_W/2+0.2 && Math.abs(z-passPos.z)<0.7) return true;
+  if(Math.abs(x-hotX)<0.8 && Math.abs(z-1.6)<1.4) return true;
+  if(Math.abs(x-hotX)<0.8 && Math.abs(z+1.2)<2.0) return true;
+  if(Math.abs(x-coldX)<0.8 && Math.abs(z+0.6)<2.0) return true;
+  return false;
+}
+function updateCamera(){
+  if(!state.char && !state.dialogOpen) return;
+  const dist=3.2, height=2.6;
+  const target=player.position.clone().add(new THREE.Vector3(0,1.4,0));
+  let desired=new THREE.Vector3(
+    Math.sin(yaw)*dist*Math.cos(pitch),
+    height + Math.sin(pitch)*dist,
+    Math.cos(yaw)*dist*Math.cos(pitch)
+  );
+  let t=1.0;
+  for(let i=0;i<10;i++){
+    const cx=target.x + desired.x*t;
+    const cz=target.z + desired.z*t;
+    if(cameraBlocked(cx,cz)){ t-=0.1; if(t<0.25){t=0.25;break;} }
+    else break;
+  }
+  const camPos=target.clone().add(desired.clone().multiplyScalar(t));
+  camPos.y=Math.max(0.6, camPos.y);
+  camera.position.copy(camPos);
+  camera.lookAt(target);
+}
+
+/* ====== АТМОСФЕРА ====== */
+const steamSprites=[];
+function makeSteamSprite(){
+  const c=document.createElement('canvas'); c.width=c.height=64;
+  const g=c.getContext('2d');
+  const grd=g.createRadialGradient(32,32,2,32,32,32);
+  grd.addColorStop(0,'rgba(255,255,255,0.5)');
+  grd.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle=grd; g.beginPath(); g.arc(32,32,32,0,Math.PI*2); g.fill();
+  const tex=new THREE.CanvasTexture(c);
+  const mat=new THREE.SpriteMaterial({map:tex, transparent:true, opacity:0.5, depthWrite:false});
+  const sp=new THREE.Sprite(mat); sp.scale.set(0.4,0.4,1);
+  return sp;
+}
+for(let i=0;i<6;i++){
+  const sp=makeSteamSprite();
+  sp.position.set(hotX + (Math.random()*0.6-0.3), 1.5+Math.random()*0.5, -2.1 + i*0.5);
+  scene.add(sp);
+  steamSprites.push({sp, baseY:1.5, phase:Math.random()*10});
+}
+const fireMeshes=[];
+for(let i=0;i<3;i++){
+  const fire=new THREE.Mesh(new THREE.ConeGeometry(0.12,0.3,8), new THREE.MeshBasicMaterial({color:0xff7a00, transparent:true, opacity:0.8}));
+  fire.position.set(hotX,1.32,-2.1+i*0.9);
+  scene.add(fire);
+  fireMeshes.push(fire);
+}
+const flies=[];
+for(let i=0;i<6;i++){
+  const fly=new THREE.Mesh(new THREE.SphereGeometry(0.03,6,6), new THREE.MeshBasicMaterial({color:0x111111}));
+  fly.visible=false;
+  scene.add(fly);
+  flies.push({mesh:fly, phase:Math.random()*10});
+}
+
+/* ====== ЦИКЛ ====== */
+let last=performance.now();
+let lampFlicker=0;
+function animate(now){
+  requestAnimationFrame(animate);
+  const dt=Math.min(0.05,(now-last)/1000); last=now;
+  if(state.showerStarted) return;
+  if(state.showerDelayActive){
+    state.showerDelayTimer-=dt;
+    if(state.showerDelayTimer<=0){
+      state.showerDelayActive=false;
+      startShowerScene();
+    }
+  }
+  if(state.sousWalking && !state.dialogOpen){
+    state.sousWalkTimer+=dt;
+    const d=npcSous.mesh.position.distanceTo(state.sousEndPos);
+    if(d<0.4 || state.sousWalkTimer>2.5){
+      state.sousWalking=false;
+      if(d>=0.4) npcSous.mesh.position.copy(state.sousEndPos);
+      beginDialogWithSous();
+    }
+  }
+  if(state.char){
+    if(state.started && !state.autoPokerDone){
+      state.autoPokerTimer-=dt;
+      if(state.autoPokerTimer<=0) startAutoPoker();
+    }
+    if(state.pokerEventStarted && state.pokerEventPhase==='' && !state.pokerEventStarted_fired){
+      state.pokerTriggerTimer-=dt;
+      if(state.pokerTriggerTimer<=0){
+        state.pokerEventStarted_fired=true;
+        startPokerFinale();
+      }
+    }
+    if(!state.dead){
+      updatePlayer(dt);
+      if(state.started && state.pokerEventPhase!=='assault' && state.pokerEventPhase!=='done'){
+        printerTick(dt);
+        updateNear();
+        updateStats(dt);
+      }
+      updateNPCs(dt);
+    }
+    updateReceipt(dt);
+    updatePrinterParts(dt);
+    updateHUD();
+    updateBubbles(dt);
+    if(state.carrying){
+      carryGroup.visible=true;
+      carryPot.visible = state.carrying.type==='borsh';
+      carryTray.visible = state.carrying.type!=='borsh';
+    } else carryGroup.visible=false;
+    if(state.knifeAvailable || state.gunAvailable) weaponGroup.visible=true;
+
+    for(const s of steamSprites){
+      s.phase+=dt*2;
+      s.sp.position.y = s.baseY + Math.sin(s.phase)*0.25;
+      s.sp.material.opacity = 0.35 + Math.sin(s.phase)*0.15;
+    }
+    for(let i=0;i<fireMeshes.length;i++){
+      const f=fireMeshes[i];
+      f.scale.y = 0.8 + Math.sin(now*0.01 + i)*0.25;
+      f.material.opacity = 0.65 + Math.sin(now*0.02 + i)*0.2;
+    }
+    const showFlies = state.orders.borsh>=600;
+    for(const fl of flies){
+      fl.mesh.visible=showFlies;
+      if(showFlies){
+        fl.phase+=dt*6;
+        fl.mesh.position.set(
+          hotX + Math.sin(fl.phase)*0.6,
+          1.0 + Math.sin(fl.phase*1.3)*0.3,
+          -1.5 + Math.cos(fl.phase)*0.8
+        );
+      }
+    }
+    lampFlicker-=dt;
+    if(lampFlicker<=0){
+      lampFlicker=0.1+Math.random()*0.4;
+      lamps[1].material.color.setHex(Math.random()<0.3?0x888888:0xffffff);
+    }
+  }
+  for(let i=shellVel.length-1;i>=0;i--){
+    const s=shellVel[i];
+    s.vy-=9.8*dt;
+    s.mesh.position.x+=s.vx*dt; s.mesh.position.y+=s.vy*dt; s.mesh.position.z+=s.vz*dt;
+    if(s.mesh.position.y<0.03){ s.mesh.position.y=0.03; s.vy*=-0.3; s.vx*=0.6; s.vz*=0.6; }
+    s.mesh.rotation.x+=dt*10; s.mesh.rotation.z+=dt*8;
+    s.life-=dt;
+    if(s.life<=0){ scene.remove(s.mesh); shellVel.splice(i,1); }
+  }
+  for(const c of toyCars){
+    c.phase+=dt*c.speed;
+    c.group.position.x = c.baseX + Math.sin(c.phase)*0.25;
+    c.group.position.z = c.baseZ + Math.cos(c.phase*0.7)*0.15;
+    c.group.rotation.y = c.phase;
+  }
+  updateCamera();
+  renderer.render(scene,camera);
+}
+requestAnimationFrame(animate);
+
+addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
